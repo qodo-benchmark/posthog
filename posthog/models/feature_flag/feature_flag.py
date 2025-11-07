@@ -529,6 +529,7 @@ def set_feature_flags_for_team_in_cache(
     feature_flags: Optional[list[FeatureFlag]] = None,
     using_database: str = "default",
 ) -> list[FeatureFlag]:
+    from django.conf import settings
     from django.contrib.postgres.aggregates import ArrayAgg
     from django.db.models import Q
 
@@ -566,9 +567,39 @@ def set_feature_flags_for_team_in_cache(
                 _flag._evaluation_tag_names = None
 
     serialized_flags = MinimalFeatureFlagSerializer(all_feature_flags, many=True).data
+    serialized_json = json.dumps(serialized_flags)
+
+    # Determine which cache(s) to write to based on FLAGS_REDIS configuration
+    # Three operational modes matching Rust implementation:
+    # 1. No dedicated Redis configured: Write to shared cache only
+    # 2. Dedicated Redis configured, FLAGS_REDIS_ENABLED=false: Dual-write mode (warming)
+    # 3. Dedicated Redis configured, FLAGS_REDIS_ENABLED=true: Write to dedicated cache only
+    flags_redis_enabled = getattr(settings, "FLAGS_REDIS_ENABLED", False)
+    has_dedicated_cache = "flags_dedicated" in settings.CACHES
 
     try:
-        cache.set(f"team_feature_flags_{project_id}", json.dumps(serialized_flags), FIVE_DAYS)
+        # Import caches dynamically to respect test overrides
+        from django.core.cache import caches
+
+        shared_cache = caches["default"]
+
+        if has_dedicated_cache and flags_redis_enabled:
+            # Mode 3: Write to dedicated cache only
+            dedicated_cache = caches["flags_dedicated"]
+            dedicated_cache.set(f"team_feature_flags_{project_id}", serialized_json, FIVE_DAYS)
+        elif has_dedicated_cache and not flags_redis_enabled:
+            # Mode 2: Dual-write - write to both shared and dedicated (warming)
+            shared_cache.set(f"team_feature_flags_{project_id}", serialized_json, FIVE_DAYS)
+            try:
+                dedicated_cache = caches["flags_dedicated"]
+                dedicated_cache.set(f"team_feature_flags_{project_id}", serialized_json, FIVE_DAYS)
+            except Exception as e:
+                # Don't fail the entire operation if dedicated cache warming fails
+                logger.warning("Dedicated cache warming failed for flags", exc_info=True)
+                capture_exception(e)
+        else:
+            # Mode 1: Write to shared cache only
+            shared_cache.set(f"team_feature_flags_{project_id}", serialized_json, FIVE_DAYS)
     except Exception:
         # redis is unavailable
         logger.exception("Redis is unavailable")

@@ -401,6 +401,13 @@ EMBEDDING_API_URL = get_from_env("EMBEDDING_API_URL", "")
 if not EMBEDDING_API_URL:
     EMBEDDING_API_URL = "http://localhost:3305" if DEBUG else "http://embedding-api.posthog.svc.cluster.local"
 
+# Dedicated Redis for feature flags
+# This allows feature-flags service to have dedicated Redis for better resource isolation
+FLAGS_REDIS_ENABLED = get_from_env("FLAGS_REDIS_ENABLED", False, type_cast=str_to_bool)
+FLAGS_REDIS_URL = os.getenv("FLAGS_REDIS_URL", None)
+FLAGS_REDIS_READER_URL = os.getenv("FLAGS_REDIS_READER_URL", FLAGS_REDIS_URL)
+FLAGS_REDIS_WRITER_URL = os.getenv("FLAGS_REDIS_WRITER_URL", FLAGS_REDIS_URL)
+
 
 CACHES = {
     "default": {
@@ -418,6 +425,35 @@ CACHES = {
         "KEY_PREFIX": "posthog",
     }
 }
+
+# Dedicated cache for feature flags (if configured)
+# Three operational modes matching Rust implementation:
+# 1. No dedicated Redis configured (FLAGS_REDIS_URL=None): Uses shared cache only
+# 2. Dedicated Redis configured, FLAGS_REDIS_ENABLED=false: Dual-write mode
+#    - Reads from shared cache (source of truth)
+#    - Writes to dedicated cache (warming)
+# 3. Dedicated Redis configured, FLAGS_REDIS_ENABLED=true: Uses dedicated cache only
+if FLAGS_REDIS_URL:
+    # Build LOCATION - either single URL or list of [writer, reader]
+    flags_cache_location: str | list[str]
+    if FLAGS_REDIS_READER_URL and FLAGS_REDIS_READER_URL != FLAGS_REDIS_WRITER_URL:
+        # Both URLs must be non-None for list construction
+        if FLAGS_REDIS_WRITER_URL is None or FLAGS_REDIS_READER_URL is None:
+            raise ImproperlyConfigured("FLAGS_REDIS_WRITER_URL and FLAGS_REDIS_READER_URL must be set")
+        flags_cache_location = [FLAGS_REDIS_WRITER_URL, FLAGS_REDIS_READER_URL]
+    else:
+        # Use writer URL if set, otherwise fall back to main URL
+        flags_cache_location = FLAGS_REDIS_WRITER_URL or FLAGS_REDIS_URL
+
+    CACHES["flags_dedicated"] = {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": flags_cache_location,
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+            "COMPRESSOR": "posthog.caching.zstd_compressor.ZstdCompressor",
+        },
+        "KEY_PREFIX": "posthog",
+    }
 
 if TEST:
     CACHES["default"] = {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
