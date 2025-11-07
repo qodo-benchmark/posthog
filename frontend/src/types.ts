@@ -5367,6 +5367,7 @@ export type AvailableOnboardingProducts = Record<
 
 export type OnboardingProduct = {
     name: string
+    description?: string
     breadcrumbsName?: string
     icon: string
     iconColor: string
