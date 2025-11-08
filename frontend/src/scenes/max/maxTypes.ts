@@ -4,7 +4,7 @@ import { ActionType, DashboardType, EventDefinition, InsightShortId, QueryBasedI
 
 import { RevenueAnalyticsQuery } from 'products/revenue_analytics/frontend/revenueAnalyticsLogic'
 
-import { AgentMode } from '../../queries/schema'
+import { AgentMode } from '../../queries/schema/schema-assistant-messages'
 
 export enum MaxContextType {
     DASHBOARD = 'dashboard',

@@ -8,8 +8,6 @@ from posthog.models import Team, User
 
 from ee.hogai.utils.types.base import NodePath
 
-from .presets import MODE_REGISTRY
-
 if TYPE_CHECKING:
     from .nodes import AgentNode, AgentToolsNode
 
@@ -38,6 +36,8 @@ class AgentModeManager:
     @property
     def node(self) -> "AgentNode":
         if not self.__node:
+            from .presets import MODE_REGISTRY
+
             agent_definition = MODE_REGISTRY[self._mode]
             self.__node = agent_definition.node_class(
                 team=self._team,
@@ -50,6 +50,8 @@ class AgentModeManager:
     @property
     def tools_node(self) -> "AgentToolsNode":
         if not self.__tools_node:
+            from .presets import MODE_REGISTRY
+
             agent_definition = MODE_REGISTRY[self._mode]
             self.__tools_node = agent_definition.tools_node_class(
                 team=self._team,
