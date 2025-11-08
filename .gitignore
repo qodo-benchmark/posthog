@@ -123,4 +123,6 @@ bin/mprocs*.local.yaml
 CODE_REVIEW.md
 CODE_DEBUGGING_SESSION.md
 
+.posthog/
+
 data/seaweedfs
