@@ -1,6 +1,6 @@
 from .compaction_manager import AnthropicConversationCompactionManager, ConversationCompactionManager
 from .const import SLASH_COMMAND_INIT, SLASH_COMMAND_REMEMBER
-from .factory import AgentDefinition, AgentExample
+from .factory import AgentDefinition
 from .mode_manager import AgentModeManager
 from .nodes import AgentNode, AgentToolkit, AgentToolsNode
 
@@ -10,7 +10,6 @@ __all__ = [
     "AgentToolkit",
     "AgentModeManager",
     "AgentDefinition",
-    "AgentExample",
     "SLASH_COMMAND_INIT",
     "SLASH_COMMAND_REMEMBER",
     "AnthropicConversationCompactionManager",
