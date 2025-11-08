@@ -23,8 +23,11 @@ export const scene: SceneExport = {
     component: Products,
 }
 
+const isValidIconKey = (key: string): key is keyof typeof Icons => key in Icons
+
 export function getProductIcon(color: string, iconKey?: string | null, className?: string): JSX.Element {
-    const Icon = Icons[iconKey || 'IconLogomark']
+    const resolvedKey: keyof typeof Icons = iconKey && isValidIconKey(iconKey) ? iconKey : 'IconLogomark'
+    const Icon = Icons[resolvedKey] as (props: { className?: string; color?: string }) => JSX.Element
     return <Icon className={className} color={color} />
 }
 
