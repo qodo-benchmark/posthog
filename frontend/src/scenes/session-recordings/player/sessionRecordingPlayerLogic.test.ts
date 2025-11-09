@@ -349,6 +349,9 @@ describe('sessionRecordingPlayerLogic', () => {
                 jest.useFakeTimers({
                     now: new Date('2024-02-07T00:00:01.123Z'),
                 })
+                logic.unmount()
+                logic = sessionRecordingPlayerLogic({ sessionRecordingId: '2', playerKey: 'test' })
+                logic.mount()
             })
 
             it('initializes playingTimeTracking correctly', () => {
@@ -483,114 +486,94 @@ describe('sessionRecordingPlayerLogic', () => {
             })
 
             describe('time_to_first_play_ms tracking', () => {
-                it('does not set firstPlayTime if playing for less than 1 second', () => {
-                    expect(logic.values.playingTimeTracking.firstPlayTime).toBeUndefined()
+                it.each([
+                    ['pause', (logic: any) => logic.actions.setPause()],
+                    ['buffer', (logic: any) => logic.actions.startBuffer()],
+                ])('resets tracking when %s interrupts before 1 second', (_, interruptAction) => {
+                    logic.actions.setPlay()
+                    jest.advanceTimersByTime(500)
 
+                    expect(logic.values.playingTimeTracking.firstPlayStartTime).toBe(0)
+
+                    interruptAction(logic)
+
+                    expect(logic.values.playingTimeTracking.firstPlayStartTime).toBeUndefined()
+                    expect(logic.values.playingTimeTracking.firstPlayTime).toBeUndefined()
+                })
+
+                it('does not set firstPlayTime before 1 second of stable play', () => {
                     logic.actions.setPlay()
                     jest.advanceTimersByTime(500)
 
                     expect(logic.values.playingTimeTracking.firstPlayTime).toBeUndefined()
-                    expect(logic.values.playingTimeTracking.firstPlayStartTime).toBeInstanceOf(Number)
+                    expect(logic.values.playingTimeTracking.firstPlayStartTime).toBe(0)
                 })
 
-                it('sets firstPlayTime after playing continuously for 1 second', () => {
-                    expect(logic.values.playingTimeTracking.firstPlayTime).toBeUndefined()
-
+                it('sets firstPlayTime after 1 second of stable play', () => {
                     logic.actions.setPlay()
                     jest.advanceTimersByTime(1000)
                     jest.runOnlyPendingTimers()
 
-                    expect(logic.values.playingTimeTracking.firstPlayTime).toBeInstanceOf(Number)
-                    expect(typeof logic.values.playingTimeTracking.firstPlayTime).toBe('number')
+                    expect(logic.values.playingTimeTracking.firstPlayTime).toBe(0)
                 })
 
-                it('resets firstPlayStartTime if paused before 1 second', () => {
-                    logic.actions.setPlay()
-                    jest.advanceTimersByTime(500)
-
-                    expect(logic.values.playingTimeTracking.firstPlayStartTime).toBeInstanceOf(Number)
-
-                    logic.actions.setPause()
-
-                    expect(logic.values.playingTimeTracking.firstPlayStartTime).toBeUndefined()
-                    expect(logic.values.playingTimeTracking.firstPlayTime).toBeUndefined()
-                })
-
-                it('resets firstPlayStartTime if buffering before 1 second', () => {
-                    logic.actions.setPlay()
-                    jest.advanceTimersByTime(500)
-
-                    expect(logic.values.playingTimeTracking.firstPlayStartTime).toBeInstanceOf(Number)
-
-                    logic.actions.startBuffer()
-
-                    expect(logic.values.playingTimeTracking.firstPlayStartTime).toBeUndefined()
-                    expect(logic.values.playingTimeTracking.firstPlayTime).toBeUndefined()
-                })
-
-                it('only sets firstPlayTime once, even after multiple play sessions', () => {
+                it('records firstPlayTime only once across multiple play sessions', () => {
                     logic.actions.setPlay()
                     jest.advanceTimersByTime(1000)
                     jest.runOnlyPendingTimers()
 
                     const firstPlayTime = logic.values.playingTimeTracking.firstPlayTime
-                    expect(firstPlayTime).toBeInstanceOf(Number)
 
                     logic.actions.setPause()
-                    jest.advanceTimersByTime(1000)
-
                     logic.actions.setPlay()
                     jest.advanceTimersByTime(2000)
                     jest.runOnlyPendingTimers()
 
                     expect(logic.values.playingTimeTracking.firstPlayTime).toBe(firstPlayTime)
+                    expect(firstPlayTime).toBe(0)
                 })
 
-                it('correctly retries after interruption', () => {
+                it('retries tracking after early interruption', () => {
                     logic.actions.setPlay()
                     jest.advanceTimersByTime(500)
                     logic.actions.setPause()
 
                     expect(logic.values.playingTimeTracking.firstPlayTime).toBeUndefined()
 
-                    jest.advanceTimersByTime(1000)
-
                     logic.actions.setPlay()
                     jest.advanceTimersByTime(1000)
                     jest.runOnlyPendingTimers()
 
-                    expect(logic.values.playingTimeTracking.firstPlayTime).toBeInstanceOf(Number)
+                    expect(logic.values.playingTimeTracking.firstPlayTime).toBe(500)
                 })
             })
         })
 
         describe('recording viewed summary analytics', () => {
             it('captures all required analytics properties on unmount', () => {
-                // Mock posthog.capture to spy on the analytics event
+                jest.useFakeTimers()
+                logic.unmount()
+                logic = sessionRecordingPlayerLogic({ sessionRecordingId: '2', playerKey: 'test' })
+                logic.mount()
+
                 const mockCapture = jest.fn()
                 ;(posthog as any).capture = mockCapture
 
-                // Use fake timers for this test
-                jest.useFakeTimers()
-
-                // Simulate user interaction that generates play time
                 logic.actions.setPlay()
-                jest.advanceTimersByTime(1000) // Advance time by 1 second
-                jest.runOnlyPendingTimers() // Trigger the firstPlayTime timeout
+                jest.advanceTimersByTime(1001)
                 logic.actions.setPause()
 
                 logic.actions.incrementClickCount()
                 logic.actions.incrementWarningCount(2)
                 logic.actions.incrementErrorCount()
 
-                // Unmount to trigger the analytics event
                 logic.unmount()
 
                 expect(mockCapture).toHaveBeenCalledWith(
                     'recording viewed summary',
                     expect.objectContaining({
                         viewed_time_ms: expect.any(Number),
-                        play_time_ms: 1000,
+                        play_time_ms: 1001,
                         buffer_time_ms: 0,
                         time_to_first_play_ms: expect.any(Number),
                         rrweb_warning_count: 2,
@@ -603,11 +586,9 @@ describe('sessionRecordingPlayerLogic', () => {
             })
 
             it('captures "no playtime summary" event when play_time_ms is 0', async () => {
-                // Mock posthog.capture to spy on the analytics event
                 const mockCapture = jest.fn()
                 ;(posthog as any).capture = mockCapture
 
-                // Don't play the recording, just unmount
                 logic.unmount()
 
                 expect(mockCapture).toHaveBeenCalledWith(
@@ -625,7 +606,6 @@ describe('sessionRecordingPlayerLogic', () => {
                 const mockCapture = jest.fn()
                 ;(posthog as any).capture = mockCapture
 
-                // Simulate multiple clicks
                 logic.actions.incrementClickCount()
                 logic.actions.incrementClickCount()
                 logic.actions.incrementClickCount()

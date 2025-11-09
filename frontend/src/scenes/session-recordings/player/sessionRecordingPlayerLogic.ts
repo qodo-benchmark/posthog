@@ -1421,15 +1421,8 @@ export const sessionRecordingPlayerLogic = kea<sessionRecordingPlayerLogicType>(
                 actions.seekToTimestamp(nextTimestamp, true)
             }
 
-            if (values.playingTimeTracking.firstPlayTime === undefined && cache.openTime !== undefined) {
-                cache.disposables.dispose('firstPlayTimeout')
-                cache.disposables.add(() => {
-                    const timerId = setTimeout(() => {
-                        actions.updatePlayerTimeTracking()
-                    }, 1000)
-                    return () => clearTimeout(timerId)
-                }, 'firstPlayTimeout')
-            }
+            cache.disposables.dispose('playerTimeTracking')
+            actions.schedulePlayerTimeTracking()
         },
         markViewed: async ({ delay }, breakpoint) => {
             breakpoint()
@@ -1459,7 +1452,6 @@ export const sessionRecordingPlayerLogic = kea<sessionRecordingPlayerLogicType>(
             actions.pauseIframePlayback()
             actions.syncPlayerSpeed() // hotfix: speed changes on player state change
             values.player?.replayer?.pause()
-            cache.disposables.dispose('firstPlayTimeout')
         },
         setEndReached: ({ reached }) => {
             if (reached) {
@@ -1824,7 +1816,14 @@ export const sessionRecordingPlayerLogic = kea<sessionRecordingPlayerLogicType>(
         },
         schedulePlayerTimeTracking: () => {
             const currentState = values.playingTimeTracking.state
-            const interval = currentState === 'playing' ? 5000 : 30000
+            const hasCompletedFirstPlay = values.playingTimeTracking.firstPlayTime !== undefined
+
+            let interval = 1000
+            if (currentState !== 'playing' && hasCompletedFirstPlay) {
+                interval = 30000
+            } else if (currentState === 'playing' && hasCompletedFirstPlay) {
+                interval = 5000
+            }
 
             cache.disposables.add(() => {
                 const timerId = setTimeout(() => {
