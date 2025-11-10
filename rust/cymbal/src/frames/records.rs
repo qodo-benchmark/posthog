@@ -61,8 +61,8 @@ impl ErrorTrackingStackFrame {
                 context = $9
             "#,
             self.id.hash_id,
-            self.id.part,
             self.id.team_id,
+            self.id.part,
             self.created_at,
             self.symbol_set_id,
             serde_json::to_value(&self.contents)?,

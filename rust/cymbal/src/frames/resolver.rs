@@ -75,7 +75,6 @@ impl Resolver {
         };
 
         let mut records = Vec::new();
-        let mut resolved = resolved.clone();
         for r_frame in resolved.iter_mut() {
             r_frame.release = release.clone(); // Enrich with release information
 

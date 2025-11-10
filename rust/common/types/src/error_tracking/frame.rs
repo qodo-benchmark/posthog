@@ -45,7 +45,7 @@ impl<'de> Deserialize<'de> for FrameId {
         let s = String::deserialize(deserializer)?;
         let parts: Vec<&str> = s.split('/').collect();
 
-        let hash_id = parts[0].to_string();
+        let hash_id = parts.get(0).unwrap_or(&"").to_string();
         let part = if parts.len() > 1 {
             parts[1].parse::<i32>().map_err(serde::de::Error::custom)?
         } else {

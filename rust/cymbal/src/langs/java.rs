@@ -106,7 +106,7 @@ impl RawJavaFrame {
                 self.frame_id(),
                 self.get_ref()?
             );
-            Ok(vec![(self, ProguardError::NoOriginalFrames).into()])
+            Err(ProguardError::NoOriginalFrames.into())
         } else {
             Ok(res)
         }
@@ -143,7 +143,7 @@ impl<'a> From<(&'a RawJavaFrame, StackFrame<'a>)> for Frame {
             resolve_failure: None,
             junk_drawer: None,
             release: None,
-            synthetic: raw.meta.synthetic,
+            synthetic: raw.method_synthetic,
             context: None,
             suspicious: false,
             module: Some(remapped.class().to_string()),

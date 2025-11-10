@@ -418,7 +418,7 @@ impl Stacktrace {
             return Some(self.clone());
         };
 
-        let mut resolved_frames = Vec::with_capacity(raw_frames.len() + 10);
+        let mut resolved_frames = Vec::with_capacity(raw_frames.len());
         for raw_frame in raw_frames {
             match lookup_table.get(&raw_frame.raw_id(team_id)) {
                 Some(resolved) => resolved_frames.extend(resolved.clone()),
