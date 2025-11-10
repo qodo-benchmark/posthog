@@ -147,7 +147,7 @@ class WorkflowStageSerializer(serializers.ModelSerializer):
 
     def validate_workflow(self, value):
         """Validate that the workflow exists and belongs to the current team"""
-        if "team" in self.context and value.team_id != self.context["team"].id:
+        if value and "team" in self.context and value.team_id != self.context["team"].id:
             raise serializers.ValidationError("Workflow must belong to the same team")
         return value
 

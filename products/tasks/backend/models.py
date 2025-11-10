@@ -90,7 +90,8 @@ class TaskWorkflow(models.Model):
             task.current_stage = None
             updated_tasks.append(task)
 
-        Task.objects.bulk_update(updated_tasks, ["workflow", "current_stage"])
+        if updated_tasks:
+            Task.objects.bulk_update(updated_tasks, ["workflow", "current_stage"])
 
     def deactivate_safely(self):
         """Deactivate workflow and move tasks to team default."""
@@ -130,6 +131,7 @@ class TaskWorkflow(models.Model):
                     position=idx,
                     color=stage.color,
                     is_manual_only=stage.is_manual_only,
+                    agent_name=stage.agent_name,
                     workflow=workflow,
                 )
                 for idx, stage in enumerate(template.stages)
@@ -206,7 +208,7 @@ class WorkflowStage(models.Model):
 
     @property
     def next_stage(self):
-        return self.workflow.stages.filter(position__gt=self.position, is_archived=False).order_by("position").first()
+        return self.workflow.stages.filter(position__gte=self.position, is_archived=False).order_by("position").first()
 
     def archive(self):
         self.is_archived = True
