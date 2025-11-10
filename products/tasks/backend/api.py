@@ -77,12 +77,13 @@ class TaskViewSet(TeamAndOrgViewSetMixin, viewsets.ModelViewSet):
 
         logger.info(f"perform_update called for task {task.id} with validated_data: {serializer.validated_data}")
 
-        # Save the changes
-        serializer.save()
-
         # Check if current_stage changed and trigger workflow
         new_stage = serializer.validated_data.get("current_stage")
         new_status = new_stage.key if new_stage else "backlog"
+
+        # Save the changes
+        serializer.save()
+
         if new_status != previous_status:
             logger.info(f"Task {task.id} status changed from {previous_status} to {new_status}")
             self._trigger_workflow(task)
@@ -165,7 +166,7 @@ class TaskViewSet(TeamAndOrgViewSetMixin, viewsets.ModelViewSet):
             # Validate that the stage key exists in at least one active workflow
             from .models import WorkflowStage
 
-            if not WorkflowStage.objects.filter(key=stage_key, is_archived=False).exists():
+            if not WorkflowStage.objects.filter(key=stage_key, workflow__team=self.team, is_archived=False).exists():
                 return Response({"error": f"Invalid stage '{stage_key}'"}, status=status.HTTP_400_BAD_REQUEST)
             if not isinstance(id_list, list):
                 return Response(
@@ -195,7 +196,7 @@ class TaskViewSet(TeamAndOrgViewSetMixin, viewsets.ModelViewSet):
                 # Find the stage for this key across all workflows
                 from .models import WorkflowStage
 
-                stage = WorkflowStage.objects.filter(key=stage_key, is_archived=False).first()
+                stage = WorkflowStage.objects.filter(key=stage_key, workflow__team=self.team, is_archived=False).first()
 
                 for idx, tid in enumerate(id_list):
                     task = task_by_id[str(tid)]
@@ -393,9 +394,8 @@ class WorkflowStageViewSet(TeamAndOrgViewSetMixin, viewsets.ModelViewSet):
     def perform_create(self, serializer):
         workflow_id = self.kwargs.get("parent_lookup_workflow_id")
 
-        if workflow_id:
-            if not TaskWorkflow.objects.filter(id=workflow_id, team=self.team).exists():
-                raise NotFound("Workflow not found")
+        if not TaskWorkflow.objects.filter(id=workflow_id, team=self.team).exists():
+            raise NotFound("Workflow not found")
 
         serializer.save()
 
