@@ -77,12 +77,12 @@ class TaskViewSet(TeamAndOrgViewSetMixin, viewsets.ModelViewSet):
 
         logger.info(f"perform_update called for task {task.id} with validated_data: {serializer.validated_data}")
 
-        # Save the changes
-        serializer.save()
-
         # Check if current_stage changed and trigger workflow
         new_stage = serializer.validated_data.get("current_stage")
         new_status = new_stage.key if new_stage else "backlog"
+
+        # Save the changes
+        serializer.save()
         if new_status != previous_status:
             logger.info(f"Task {task.id} status changed from {previous_status} to {new_status}")
             self._trigger_workflow(task)
@@ -198,7 +198,7 @@ class TaskViewSet(TeamAndOrgViewSetMixin, viewsets.ModelViewSet):
                 stage = WorkflowStage.objects.filter(key=stage_key, is_archived=False).first()
 
                 for idx, tid in enumerate(id_list):
-                    task = task_by_id[str(tid)]
+                    task = task_by_id[tid]
                     task_needs_update = False
 
                     # Check if stage changed
@@ -256,7 +256,7 @@ class TaskViewSet(TeamAndOrgViewSetMixin, viewsets.ModelViewSet):
         return Response(
             {
                 "has_progress": True,
-                "id": progress.id,
+                "id": str(progress.id),
                 "status": progress.status,
                 "current_step": progress.current_step,
                 "completed_steps": progress.completed_steps,
@@ -292,7 +292,7 @@ class TaskViewSet(TeamAndOrgViewSetMixin, viewsets.ModelViewSet):
             {
                 "progress_updates": [
                     {
-                        "id": p.id,
+                        "id": str(p.id),
                         "status": p.status,
                         "current_step": p.current_step,
                         "completed_steps": p.completed_steps,
@@ -397,7 +397,10 @@ class WorkflowStageViewSet(TeamAndOrgViewSetMixin, viewsets.ModelViewSet):
             if not TaskWorkflow.objects.filter(id=workflow_id, team=self.team).exists():
                 raise NotFound("Workflow not found")
 
-        serializer.save()
+            workflow = TaskWorkflow.objects.get(id=workflow_id)
+            serializer.save(workflow=workflow)
+        else:
+            serializer.save()
 
     @action(detail=True, methods=["post"])
     def archive(self, request, pk=None, **kwargs):
