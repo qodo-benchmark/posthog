@@ -136,7 +136,7 @@ function DashboardScene(): JSX.Element {
             ) : (
                 <div
                     className={cn({
-                        '-mt-4': placement == DashboardPlacement.ProjectHomepage,
+                        '-mt-4': placement === DashboardPlacement.ProjectHomepage,
                     })}
                 >
                     <DashboardOverridesBanner />

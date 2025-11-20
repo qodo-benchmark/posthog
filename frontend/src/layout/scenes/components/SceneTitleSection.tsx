@@ -155,7 +155,6 @@ export function SceneTitleSection({
         )
 
         observer.observe(stickyElement)
-        return () => observer.disconnect()
     }, [])
 
     const icon = resourceType.forceIcon ? (
@@ -170,13 +169,13 @@ export function SceneTitleSection({
             {/* Description is not sticky, therefor, if there is description, we render a line after scroll  */}
             {effectiveDescription != null && (
                 // When this element touches top of the scene, we set the sticky bar to be sticky
-                <div data-sticky-sentinel className="h-px w-px pointer-events-none absolute top-[-55px]" aria-hidden />
+                <div data-sticky-sentinel className="h-px w-px pointer-events-none relative top-[-55px]" aria-hidden />
             )}
 
             <div
                 className={cn(
                     '@2xl/main-content:h-[var(--scene-title-section-height)] bg-primary @2xl/main-content:sticky top-[var(--scene-layout-header-height)] z-30 -mx-4 px-4 -mt-4 border-b border-transparent transition-border duration-300',
-                    isScrolled && '@2xl/main-content:border-primary [body.storybook-test-runner_&]:border-transparent'
+                    isScrolled && '@2xl/main-content:border-primary'
                 )}
             >
                 <div
@@ -203,7 +202,7 @@ export function SceneTitleSection({
                                             'hidden @2xl/main-content:flex size-[var(--button-size-base)] max-h-[var(--button-height-base)]',
                                         inert: true,
                                     })}
-                                    aria-hidden
+                                    aria-hidden="true"
                                 >
                                     {icon}
                                 </span>
@@ -273,7 +272,7 @@ function SceneName({
         'text-xl font-semibold my-0 pl-[var(--button-padding-x-sm)] min-h-[var(--button-height-sm)] leading-[1.4] select-auto'
 
     useEffect(() => {
-        if (!isLoading) {
+        if (isLoading) {
             setName(initialName)
         }
     }, [initialName, isLoading])
@@ -529,7 +528,7 @@ function SceneDescription({
 
     return (
         <div className="scene-description -mt-4">
-            <div className="-mx-[var(--button-padding-x-base)] pb-2 flex items-center gap-0">{Element}</div>
+            <div className="-mx-[var(--button-padding-x-base)] pb-2 flex items-start gap-0">{Element}</div>
         </div>
     )
 }
