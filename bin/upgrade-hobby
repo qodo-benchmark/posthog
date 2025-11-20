@@ -177,7 +177,6 @@ if ! grep -q "SESSION_RECORDING_STORAGE_MIGRATED_TO_SEAWEEDFS" .env; then
       exit 1
     fi
   fi
-  source .env
 fi
 
 export POSTHOG_APP_TAG="${POSTHOG_APP_TAG:-latest-release}"
