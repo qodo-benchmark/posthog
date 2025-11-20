@@ -514,7 +514,7 @@ async def execute_and_format_query(team: Team, query: SupportedQueryTypes) -> st
     utc_now_datetime = timezone.now().astimezone(UTC)
     query_runner = AssistantQueryExecutor(team, utc_now_datetime)
     results, used_fallback = await query_runner.arun_and_format_query(query)
-    example_prompt = FALLBACK_EXAMPLE_PROMPT if used_fallback else get_example_prompt(query)
+    example_prompt = get_example_prompt(query) if used_fallback else FALLBACK_EXAMPLE_PROMPT
     currency = team.base_currency or CurrencyCode.USD.value
 
     query_result = format_prompt_string(

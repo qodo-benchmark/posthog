@@ -31,7 +31,7 @@ class AgentModeManager:
         self._team = team
         self._user = user
         self._node_path = node_path
-        self._mode = mode or AgentMode.PRODUCT_ANALYTICS
+        self._mode = mode
 
     @property
     def node(self) -> "AgentExecutable":

@@ -123,8 +123,6 @@ class AgentToolkit:
         awaited_contextual_tools: list[Awaitable[MaxTool]] = []
         for tool_name in tool_names:
             ContextualMaxToolClass = get_contextual_tool_class(tool_name)
-            if ContextualMaxToolClass is None:
-                continue  # Ignoring a tool that the backend doesn't know about - might be a deployment mismatch
             awaited_contextual_tools.append(
                 ContextualMaxToolClass.create_tool_class(
                     team=self._team,
@@ -449,7 +447,7 @@ class AgentToolsExecutable(BaseAgentExecutable):
             user=self._user,
             # Tricky: set the node path to associated with the tool call
             node_path=(
-                *self.node_path[:-1],
+                *self.node_path,
                 NodePath(name=AssistantNodeName.ROOT_TOOLS, message_id=last_message.id, tool_call_id=tool_call.id),
             ),
             state=state,

@@ -78,7 +78,7 @@ class ReadDataTool(HogQLDatabaseMixin, MaxTool):
         if not context_manager:
             context_manager = AssistantContextManager(team, user, config)
         billing_prompt = ""
-        if await context_manager.check_user_has_billing_access():
+        if context_manager.check_user_has_billing_access():
             args = ReadDataAdminAccessToolArgs
             billing_prompt = READ_DATA_BILLING_PROMPT
         description = format_prompt_string(READ_DATA_PROMPT, billing_prompt=billing_prompt)

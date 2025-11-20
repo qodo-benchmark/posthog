@@ -177,7 +177,7 @@ class AssistantStreamProcessor(AssistantStreamProcessorProtocol, Generic[StateTy
         if len(node_path) > 2:
             # The second path can is a top-level node.
             # But we have to check the next node to see if it's a nested node or graph.
-            return find_subgraph(node_path[2:])
+            return find_subgraph(node_path[1:])
 
         return False
 
