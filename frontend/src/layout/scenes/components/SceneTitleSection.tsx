@@ -155,7 +155,6 @@ export function SceneTitleSection({
         )
 
         observer.observe(stickyElement)
-        return () => observer.disconnect()
     }, [])
 
     const icon = resourceType.forceIcon ? (
@@ -168,7 +167,7 @@ export function SceneTitleSection({
     return (
         <>
             {/* Description is not sticky, therefor, if there is description, we render a line after scroll  */}
-            {effectiveDescription != null && (
+            {effectiveDescription !== null && (
                 // When this element touches top of the scene, we set the sticky bar to be sticky
                 <div data-sticky-sentinel className="h-px w-px pointer-events-none absolute top-[-55px]" aria-hidden />
             )}
@@ -287,15 +286,11 @@ function SceneName({
     }, [isLoading, forceEdit])
 
     const debouncedOnBlurSave = useDebouncedCallback((value: string) => {
-        if (onChange) {
-            onChange(value)
-        }
+        onChange?.(value)
     }, renameDebounceMs)
 
     const debouncedOnChange = useDebouncedCallback((value: string) => {
-        if (onChange) {
-            onChange(value)
-        }
+        onChange?.(value)
     }, renameDebounceMs)
 
     // If onBlur is provided, we want to show a button that allows the user to edit the name
@@ -326,7 +321,7 @@ function SceneName({
                         placeholder="Enter name"
                         onBlur={() => {
                             // Save changes when leaving the field (only if saveOnBlur is true)
-                            if (saveOnBlur && name !== initialName) {
+                            if (saveOnBlur) {
                                 debouncedOnBlurSave(name || '')
                             }
                             // Exit edit mode if not forced
@@ -422,15 +417,11 @@ function SceneDescription({
     }, [isLoading, forceEdit])
 
     const debouncedOnBlurSaveDescription = useDebouncedCallback((value: string) => {
-        if (onChange) {
-            onChange(value)
-        }
+        onChange?.(value)
     }, renameDebounceMs)
 
     const debouncedOnDescriptionChange = useDebouncedCallback((value: string) => {
-        if (onChange) {
-            onChange(value)
-        }
+        onChange?.(value)
     }, renameDebounceMs)
 
     const Element =
@@ -461,7 +452,7 @@ function SceneDescription({
                         placeholder={emptyText}
                         onBlur={() => {
                             // Save changes when leaving the field (only if saveOnBlur is true)
-                            if (saveOnBlur && description !== initialDescription) {
+                            if (saveOnBlur) {
                                 debouncedOnBlurSaveDescription(description || '')
                             }
                             // Exit edit mode if not forced
