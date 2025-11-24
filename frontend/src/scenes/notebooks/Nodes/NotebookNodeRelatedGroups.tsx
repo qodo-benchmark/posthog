@@ -14,13 +14,13 @@ const Component = ({ attributes }: NotebookNodeProps<NotebookNodeRelatedGroupsAt
         return null
     }
 
-    return <RelatedGroups {...attributes} pageSize={10} embedded />
+    return <RelatedGroups id={attributes.id} groupTypeIndex={attributes.groupTypeIndex} type={attributes.type} pageSize={10} embedded />
 }
 
 type NotebookNodeRelatedGroupsAttributes = Pick<RelatedGroupsProps, 'id' | 'groupTypeIndex' | 'type'>
 
 const href = ({ id, groupTypeIndex }: NotebookNodeRelatedGroupsAttributes): string => {
-    if (typeof groupTypeIndex === 'number') {
+    if (groupTypeIndex) {
         return urls.group(groupTypeIndex, id, false, 'related')
     }
     return urls.personByUUID(id) + '#activeTab=related'

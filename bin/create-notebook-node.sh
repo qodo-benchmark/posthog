@@ -29,6 +29,12 @@ fi
 NODE_TYPE=$(echo "$NODE_NAME" | sed 's/\([A-Z]\)/-\1/g' | sed 's/^-//' | tr '[:upper:]' '[:lower:]')
 NODE_TYPE="ph-$NODE_TYPE"
 
+# Validate NODE_NAME is PascalCase
+if ! [[ "$NODE_NAME" =~ ^[A-Z][a-zA-Z0-9]*$ ]]; then
+    echo "Error: Node name must be in PascalCase (e.g., 'RelatedGroups', 'MyNewNode')"
+    exit 1
+fi
+
 # Ask for human-readable label
 echo ""
 read -p "Enter the human-readable label (e.g., 'Related groups'): " NODE_LABEL
@@ -96,8 +102,8 @@ export const NotebookNode__NODE_NAME__ = createPostHogWidgetNode<NotebookNode__N
 EOF
 
 # Replace placeholders
-sed -i '' "s/__NODE_NAME__/$NODE_NAME/g" "$NODE_FILE"
-sed -i '' "s/__TITLE_PLACEHOLDER__/$NODE_LABEL/g" "$NODE_FILE"
+sed -i "s/__NODE_NAME__/$NODE_NAME/g" "$NODE_FILE"
+sed -i "s/__TITLE_PLACEHOLDER__/$NODE_LABEL/g" "$NODE_FILE"
 
 echo "  Created: $NODE_FILE"
 
@@ -109,6 +115,10 @@ IMPORT_LINE="import { NotebookNode$NODE_NAME } from '../Nodes/NotebookNode$NODE_
 LAST_IMPORT_LINE=$(grep -n "^import { NotebookNode" "$EDITOR_FILE" | tail -1 | cut -d: -f1)
 
 # Use awk to insert the import line
+if [ -z "$LAST_IMPORT_LINE" ]; then
+    echo "Error: Could not find import location in Editor.tsx"
+    exit 1
+fi
 awk -v line="$LAST_IMPORT_LINE" -v text="$IMPORT_LINE" 'NR==line{print; print text; next}1' "$EDITOR_FILE" > "$EDITOR_FILE.tmp" && mv "$EDITOR_FILE.tmp" "$EDITOR_FILE"
 
 # Add the node to the extensions array (after the last node, before the closing bracket)

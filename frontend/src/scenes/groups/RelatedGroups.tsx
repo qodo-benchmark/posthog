@@ -69,7 +69,6 @@ export function RelatedGroups({
             embedded={embedded}
             rowKey="id"
             pagination={{ pageSize: pageSize || 30, hideOnSinglePage: true }}
-            loading={relatedActorsLoading}
             nouns={nouns}
             emptyState="No related groups found"
         />
