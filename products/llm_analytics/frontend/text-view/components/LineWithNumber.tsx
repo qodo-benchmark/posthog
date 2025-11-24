@@ -27,10 +27,9 @@ export function LineWithNumber({
         if (isActive && lineRef.current) {
             lineRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
             lineRef.current.classList.add('bg-warning-highlight', 'border-l-4', 'border-warning')
-            const timer = setTimeout(() => {
+            setTimeout(() => {
                 lineRef.current?.classList.remove('bg-warning-highlight', 'border-l-4', 'border-warning')
             }, 3000)
-            return () => clearTimeout(timer)
         }
     }, [isActive])
 

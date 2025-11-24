@@ -66,11 +66,9 @@ export function TextViewDisplay({
             }
         }
 
-        if (popoutSegment !== null) {
-            document.addEventListener('mousedown', handleClickOutside)
-            return () => {
-                document.removeEventListener('mousedown', handleClickOutside)
-            }
+        document.addEventListener('mousedown', handleClickOutside)
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside)
         }
     }, [popoutSegment])
 

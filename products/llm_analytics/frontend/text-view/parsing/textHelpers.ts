@@ -9,7 +9,7 @@ import { TextSegment } from './types'
  * Using TextDecoder to handle emoji and special characters correctly
  */
 export function decodeBase64Utf8(base64String: string): string {
-    const binaryString = atob(base64String)
+    const binaryString = window.atob(base64String)
     const bytes = new Uint8Array(binaryString.length)
     for (let i = 0; i < binaryString.length; i++) {
         bytes[i] = binaryString.charCodeAt(i)

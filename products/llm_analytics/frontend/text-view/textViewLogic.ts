@@ -137,7 +137,6 @@ export const textViewLogic = kea<textViewLogicType>([
                         requestData,
                         { signal: abortController.signal }
                     )
-                    clearTimeout(timeoutId)
                     return response.text || ''
                 } catch (apiErr) {
                     clearTimeout(timeoutId)
@@ -201,7 +200,7 @@ export const textViewLogic = kea<textViewLogicType>([
                 }, FALLBACK_DELAY_MS)
             }
         },
-        setCopied: ({ copied }) => {
+        setCopied: async ({ copied }) => {
             // Automatically clear copied state after 2 seconds
             if (copied) {
                 setTimeout(() => {

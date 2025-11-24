@@ -274,7 +274,7 @@ export const llmAnalyticsTraceLogic = kea<llmAnalyticsTraceLogicType>([
         copyLinePermalink: ({ lineNumber }) => {
             // Copy permalink to clipboard with line number in URL
             const url = new URL(window.location.href)
-            url.searchParams.set('line', lineNumber.toString())
+            url.searchParams.append('line', lineNumber.toString())
             copyToClipboard(url.toString(), 'permalink')
         },
     })),
@@ -283,7 +283,7 @@ export const llmAnalyticsTraceLogic = kea<llmAnalyticsTraceLogicType>([
         [urls.llmAnalyticsTrace(':id')]: ({ id }, { event, timestamp, exception_ts, search, line }) => {
             actions.setTraceId(id ?? '')
             actions.setEventId(event || null)
-            actions.setLineNumber(line ? parseInt(line, 10) : null)
+            actions.setLineNumber(line ? parseInt(line) : null)
             if (timestamp) {
                 actions.setDateRange(timestamp || null)
             } else if (exception_ts) {

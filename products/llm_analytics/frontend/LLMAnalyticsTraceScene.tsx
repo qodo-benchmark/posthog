@@ -822,7 +822,7 @@ const EventContent = React.memo(
                                                         onFallback={handleTextViewFallback}
                                                         onCopyPermalink={copyLinePermalink}
                                                     />
-                                                ) : !isLLMEvent(event) ? (
+                                                ) : (
                                                     <TextViewDisplay
                                                         trace={event}
                                                         tree={tree}
@@ -830,7 +830,7 @@ const EventContent = React.memo(
                                                         onFallback={handleTextViewFallback}
                                                         onCopyPermalink={copyLinePermalink}
                                                     />
-                                                ) : null
+                                                )
                                             ) : (
                                                 <>
                                                     {isLLMEvent(event) ? (
