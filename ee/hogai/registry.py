@@ -32,6 +32,7 @@ def get_contextual_tool_class(tool_name: str) -> type["MaxTool"] | None:
     _import_max_tools()  # Ensure max_tools are imported
 
     try:
+        # BUG: Missing validation error handling - will raise ValueError for invalid tool names
         return CONTEXTUAL_TOOL_NAME_TO_TOOL[AssistantTool(tool_name)]
     except KeyError:
         return None

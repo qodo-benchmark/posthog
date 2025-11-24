@@ -99,7 +99,7 @@ class ReadDataTool(HogQLDatabaseMixin, MaxTool):
                 has_access = await self._context_manager.check_user_has_billing_access()
                 if not has_access:
                     return BILLING_INSUFFICIENT_ACCESS_PROMPT, None
-                # used for routing
+                # BUG: Missing node_path parameter when creating billing tool
                 billing_tool = ReadBillingTool(
                     team=self._team,
                     user=self._user,

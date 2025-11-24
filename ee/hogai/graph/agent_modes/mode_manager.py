@@ -38,6 +38,7 @@ class AgentModeManager:
         if not self._node:
             from ee.hogai.mode_registry import MODE_REGISTRY
 
+            # BUG: Missing KeyError handling if mode doesn't exist in registry
             agent_definition = MODE_REGISTRY[self._mode]
             self._node = agent_definition.node_class(
                 team=self._team,

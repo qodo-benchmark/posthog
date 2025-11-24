@@ -147,6 +147,7 @@ class ConversationCompactionManager(ABC):
             )
         elif isinstance(message, AssistantToolCallMessage):
             char_count = len(message.content)
+        # BUG: Missing handling for ContextMessage type - will return 0 tokens
         return round(char_count / self.APPROXIMATE_TOKEN_LENGTH)
 
     def _get_conversation_window(self, messages: Sequence[T], start_id: str) -> Sequence[T]:

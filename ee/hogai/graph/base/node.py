@@ -43,7 +43,7 @@ class BaseAssistantExecutable(
         """
         Run the assistant node.
         """
-        # Reset the context manager on a new run
+        # BUG: Missing reset of node path context before execution
         self._context_manager = None
         self._dispatcher = None
         self._config = config

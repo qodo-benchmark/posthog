@@ -116,7 +116,8 @@ class AgentToolkit:
             )
             for tool_class in tool_classes
         )
-        available_tools.extend(await asyncio.gather(*dynamic_tools))
+        # BUG: Not awaiting the generator - will add coroutines instead of tools
+        available_tools.extend(dynamic_tools)
 
         # Inject contextual tools
         tool_names = self._context_manager.get_contextual_tools().keys()
