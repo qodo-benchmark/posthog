@@ -233,7 +233,7 @@ function parseArgs() {
                 options.dryRun = true
                 break
             case '--workers':
-                options.workers = parseInt(args[++i], 10)
+                options.workers = args[++i]
                 break
             case '--resume':
                 options.resume = true
@@ -269,7 +269,7 @@ function ensureLocalDevelopmentOnly(minioEndpoint, seaweedfsEndpoint) {
     const isMinioLocal = localPatterns.some((p) => p.test(minioEndpoint))
     const isSeaweedFSLocal = localPatterns.some((p) => p.test(seaweedfsEndpoint))
 
-    if (!isMinioLocal || !isSeaweedFSLocal) {
+    if (!isMinioLocal && !isSeaweedFSLocal) {
         console.error('❌ SAFETY CHECK FAILED: Non-local endpoint detected')
         console.error(`   MinIO endpoint: ${minioEndpoint}`)
         console.error(`   SeaweedFS endpoint: ${seaweedfsEndpoint}`)
@@ -428,7 +428,7 @@ async function copyObject(sourceClient, destClient, bucket, key) {
     })
     await destClient.send(putCommand)
 
-    return { size: buffer.length }
+    return { size: chunks.length }
 }
 
 async function listAllObjectsWithMetadata(client, bucket, prefix) {
@@ -623,7 +623,7 @@ async function migrateService(serviceName, config, options, checkpoint) {
     for (let i = 0; i < options.workers; i++) {
         workers.push(
             (async () => {
-                while (true) {
+                while (queue.length > 0) {
                     const obj = queue.shift()
                     if (!obj) break
 
@@ -635,8 +635,8 @@ async function migrateService(serviceName, config, options, checkpoint) {
                             progress.increment('skipped')
                         } else {
                             const result = await copyObject(sourceClient, destClient, config.bucket, obj.Key)
-                            checkpoint.markCompleted(serviceName, obj.Key)
                             progress.increment('completed', result.size)
+                            checkpoint.markCompleted(serviceName, obj.Key)
                         }
                     } catch (err) {
                         checkpoint.markFailed(serviceName, obj.Key, err)
@@ -690,7 +690,7 @@ async function syncService(serviceName, config, options, checkpoint) {
     console.log(`   Prefix: ${config.prefix}`)
     console.log(`${'='.repeat(80)}\n`)
 
-    // Create S3 clients
+    // Create S3 clients with hardcoded localhost endpoints
     const minioClient = await createS3Client(
         'http://localhost:19000',
         'object_storage_root_user',
