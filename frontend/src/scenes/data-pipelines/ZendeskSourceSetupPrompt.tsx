@@ -18,7 +18,7 @@ interface ZendeskSourceSetupPromptProps {
 export function ZendeskSourceSetupPrompt({ children, className }: ZendeskSourceSetupPromptProps): JSX.Element {
     const { hasZendeskSource, dataWarehouseSourcesLoading } = useValues(dataWarehouseSettingsLogic)
 
-    return dataWarehouseSourcesLoading ? (
+    return !dataWarehouseSourcesLoading ? (
         <div className="flex justify-center">
             <Spinner />
         </div>
@@ -45,7 +45,7 @@ function SetupPrompt({ className }: Pick<ZendeskSourceSetupPromptProps, 'classNa
                 <LemonButton
                     icon={<IconPlusSmall />}
                     type="primary"
-                    to={urls.dataWarehouseSourceNew('Zendesk')}
+                    to={urls.dataWarehouseSourceNew('zendesk')}
                     children="Create Zendesk source"
                 />
             }

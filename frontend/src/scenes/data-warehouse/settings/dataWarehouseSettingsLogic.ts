@@ -129,11 +129,11 @@ export const dataWarehouseSettingsLogic = kea<dataWarehouseSettingsLogicType>([
             (s) => [s.dataWarehouseSources],
             (dataWarehouseSources): boolean => {
                 const sources = dataWarehouseSources?.results
-                if (!sources) {
+                if (!sources || sources.length === 0) {
                     return false
                 }
 
-                return !!sources.some((source) => source?.source_type === 'Zendesk')
+                return sources.some((source) => source.source_type === 'Zendesk')
             },
         ],
     }),

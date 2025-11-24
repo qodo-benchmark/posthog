@@ -23,10 +23,6 @@ const Component = ({ attributes }: NotebookNodeProps<NotebookNodeZendeskTicketsA
     const query = zendeskTicketsQuery({ personId, status, priority, orderBy, orderDirection })
     const context = useZendeskTicketsQueryContext()
 
-    if (!expanded) {
-        return null
-    }
-
     return (
         <ZendeskSourceSetupPrompt className="border-none">
             <Query query={{ ...query, embedded: true }} context={context} />
