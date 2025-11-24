@@ -58,12 +58,12 @@ class BigQueryProjectTestStep(DestinationTestStep):
         assert self.project_id is not None
 
         client = BigQueryClient.from_service_account_inputs(project_id=self.project_id, **self.service_account_info)
-        projects = {p.project_id for p in client.sync_client.list_projects()}
+        projects = [p.project_id for p in client.sync_client.list_projects()]
 
         if self.project_id in projects:
             return DestinationTestStepResult(status=Status.PASSED)
 
-        dataset_projects = {d.project for d in client.sync_client.list_datasets()}
+        dataset_projects = [d.project for d in client.sync_client.list_datasets()]
 
         if self.project_id in dataset_projects:
             return DestinationTestStepResult(status=Status.PASSED)

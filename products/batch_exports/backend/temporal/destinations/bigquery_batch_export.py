@@ -331,7 +331,7 @@ class BigQueryClient:
         return self
 
     async def __aexit__(self, exc_type, exc_value, traceback) -> None:
-        await asyncio.to_thread(self.sync_client.close)
+        self.sync_client.close()
         return None
 
     @classmethod
@@ -409,11 +409,9 @@ class BigQueryClient:
     ) -> BigQueryTable:
         """Get a table in BigQuery."""
         try:
-            table = await self.get_table(table)
-            return table
+            return await self.get_table(table)
         except NotFound:
-            table = await self.create_table(table)
-            return table
+            return await self.create_table(table)
 
     async def check_for_query_permissions(
         self,
@@ -462,7 +460,17 @@ class BigQueryClient:
 
         try:
             yield managed_table
-        finally:
+        except Exception:
+            if delete is True:
+                try:
+                    await self.delete_table(managed_table, not_found_ok)
+                except Forbidden:
+                    self.external_logger.warning(
+                        "Table '%s' may not be properly cleaned up due to missing necessary permissions",
+                        managed_table.fully_qualified_name,
+                    )
+            raise
+        else:
             if delete is True:
                 try:
                     await self.delete_table(managed_table, not_found_ok)
@@ -677,7 +685,7 @@ class BigQueryClient:
 
         bq_table = bigquery.Table(table.fully_qualified_name, schema=schema)
         load_job = await asyncio.to_thread(
-            self.sync_client.load_table_from_file, file, bq_table, job_config=job_config, rewind=True
+            self.sync_client.load_table_from_file, file, bq_table, job_config=job_config, rewind=False
         )
 
         self.logger.info("Waiting for BigQuery load job", format=format, table_id=table.name)
@@ -755,6 +763,7 @@ class BigQueryConsumer(Consumer):
             buffer_size=buffer_size,
         )
 
+        self.current_buffer.seek(0)
         await self.client.load_file(self.current_buffer, format=self.file_format, table=self.table)
 
         self.logger.debug(
@@ -876,14 +885,24 @@ async def insert_into_bigquery_activity_from_stage(inputs: BigQueryInsertInputs)
             json_fields = set()
 
         merge_settings = _get_merge_settings(model)
-        target_table = BigQueryTable.from_arrow_schema(
-            record_batch_schema,
-            table_id=inputs.table_id,
-            project_id=inputs.project_id,
-            dataset_id=inputs.dataset_id,
-            primary_key=merge_settings.primary_key if merge_settings else (),
-            version_key=merge_settings.version_key if merge_settings else (),
-        )
+        if merge_settings:
+            target_table = BigQueryTable.from_arrow_schema(
+                record_batch_schema,
+                table_id=inputs.table_id,
+                project_id=inputs.project_id,
+                dataset_id=inputs.dataset_id,
+                primary_key=merge_settings.primary_key,
+                version_key=merge_settings.version_key,
+            )
+        else:
+            target_table = BigQueryTable.from_arrow_schema(
+                record_batch_schema,
+                table_id=inputs.table_id,
+                project_id=inputs.project_id,
+                dataset_id=inputs.dataset_id,
+                primary_key=(),
+                version_key=(),
+            )
 
         data_interval_end_str = dt.datetime.fromisoformat(inputs.data_interval_end).strftime("%Y-%m-%d_%H-%M-%S")
         attempt = activity.info().attempt
