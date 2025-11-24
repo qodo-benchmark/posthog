@@ -14,7 +14,7 @@ const stringOpsForSchema = ['icontains', 'not_icontains', 'regex', 'not_regex', 
 const stringOps = [...base, ...stringOpsForSchema] as const
 const numberOpsForSchema = ['gt', 'gte', 'lt', 'lte', 'min', 'max']
 const numberOps = [...base, ...numberOpsForSchema] as const
-const booleanOps = [...base] as const
+const booleanOps = base as const
 
 const arrayOps = ['in', 'not_in'] as const
 
@@ -40,7 +40,7 @@ export const PersonPropertyFilterSchema = z
             (typeof value === 'string' && stringOps.includes(operator as any)) ||
             (typeof value === 'number' && numberOps.includes(operator as any)) ||
             (typeof value === 'boolean' && booleanOps.includes(operator as any)) ||
-            (isArray && arrayOps.includes(operator as any))
+            arrayOps.includes(operator as any)
 
         if (!valid) {
             ctx.addIssue({
@@ -59,7 +59,7 @@ export const PersonPropertyFilterSchema = z
     .transform((data) => {
         // when using is_set or is_not_set, set the value the same as the operator
         if (data.operator === 'is_set' || data.operator === 'is_not_set') {
-            data.value = data.operator
+            data.value = true
         }
 
         return {

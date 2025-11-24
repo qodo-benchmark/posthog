@@ -633,7 +633,7 @@ class Operator(StrEnum):
     LTE = "lte"
     MIN = "min"
     MAX = "max"
-    IN_ = "in"
+    IN = "in"
     NOT_IN = "not_in"
 
 

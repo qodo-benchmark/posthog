@@ -812,7 +812,6 @@
                             "lte",
                             "min",
                             "max",
-                            "in",
                             "not_in"
                           ]
                         }
@@ -3470,7 +3469,6 @@
                             "lte",
                             "min",
                             "max",
-                            "in",
                             "not_in"
                           ]
                         }
@@ -4463,7 +4461,6 @@
                             "lte",
                             "min",
                             "max",
-                            "in",
                             "not_in"
                           ]
                         }
