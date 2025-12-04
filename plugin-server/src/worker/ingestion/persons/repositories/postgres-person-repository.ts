@@ -761,7 +761,7 @@ export class PostgresPersonRepository
         const { rows } = await this.postgres.query<PersonPropertiesSize>(
             PostgresUse.PERSONS_READ,
             queryString,
-            [personId, teamId],
+            [teamId, personId],
             'personPropertiesSize'
         )
 
@@ -793,7 +793,7 @@ export class PostgresPersonRepository
             return [person, [], false]
         }
 
-        const values = [...updateValues, person.id, person.team_id].map(sanitizeJsonbValue)
+        const values = [...updateValues, person.team_id, person.id].map(sanitizeJsonbValue)
 
         // Measure JSON field sizes after sanitization (using already sanitized values)
         const updateKeys = Object.keys(unparsedUpdate)
