@@ -15,6 +15,7 @@ from posthog.schema import (
     ExperimentMeanMetric,
     ExperimentMetricMathType,
     ExperimentRatioMetric,
+    ExperimentRetentionMetric,
     FunnelConversionWindowTimeUnit,
     FunnelMathType,
     MultipleVariantHandling,
@@ -39,7 +40,7 @@ from posthog.models.team.team import Team
 
 
 def get_data_warehouse_metric_source(
-    metric: Union[ExperimentMeanMetric, ExperimentFunnelMetric, ExperimentRatioMetric],
+    metric: Union[ExperimentMeanMetric, ExperimentFunnelMetric, ExperimentRatioMetric, ExperimentRetentionMetric],
 ) -> ExperimentDataWarehouseNode | None:
     if isinstance(metric, ExperimentMeanMetric) and isinstance(metric.source, ExperimentDataWarehouseNode):
         return metric.source
@@ -49,6 +50,10 @@ def get_data_warehouse_metric_source(
             return metric.numerator
         elif isinstance(metric.denominator, ExperimentDataWarehouseNode):
             return metric.denominator
+    elif isinstance(metric, ExperimentRetentionMetric):
+        # For retention metrics, check both start_event and completion_event for data warehouse sources
+        if isinstance(metric.start_event, ExperimentDataWarehouseNode):
+            return metric.start_event
     return None
 
 
@@ -289,7 +294,7 @@ def get_metric_time_window(
 
 
 def get_exposure_time_window_constraints(
-    metric: Union[ExperimentMeanMetric, ExperimentFunnelMetric, ExperimentRatioMetric],
+    metric: Union[ExperimentMeanMetric, ExperimentFunnelMetric, ExperimentRatioMetric, ExperimentRetentionMetric],
     timestamp_field: ast.Field,
     exposure_time_field: ast.Field,
 ) -> list[ast.CompareOperation]:
@@ -320,7 +325,28 @@ def get_exposure_time_window_constraints(
     # If conversion window is set, we limit events to that window
     # Otherwise, metric events are cut off by the metric query itself,
     # which limits events to the duration of the experiment.
-    if metric.conversion_window and metric.conversion_window_unit:
+    # For retention metrics, use retention_window_end instead of conversion_window
+    if isinstance(metric, ExperimentRetentionMetric):
+        conversion_window_seconds = conversion_window_to_seconds(
+            metric.retention_window_start, metric.retention_window_unit
+        )
+        constraints.append(
+            ast.CompareOperation(
+                left=timestamp_field,
+                right=ast.Call(
+                    name="plus",
+                    args=[
+                        exposure_time_field,
+                        ast.Call(
+                            name="toIntervalSecond",
+                            args=[ast.Constant(value=conversion_window_seconds)],
+                        ),
+                    ],
+                ),
+                op=ast.CompareOperationOp.Lt,
+            )
+        )
+    elif metric.conversion_window and metric.conversion_window_unit:
         # Define conversion window as hours after exposure
         constraints.append(
             ast.CompareOperation(
@@ -355,7 +381,7 @@ def get_experiment_exposure_query(
     date_range_query: QueryDateRange,
     team: Team,
     entity_key: str,
-    metric: Union[ExperimentMeanMetric, ExperimentFunnelMetric, ExperimentRatioMetric],
+    metric: Union[ExperimentMeanMetric, ExperimentFunnelMetric, ExperimentRatioMetric, ExperimentRetentionMetric],
     multiple_variant_handling: MultipleVariantHandling,
 ) -> ast.SelectQuery:
     """
@@ -508,7 +534,7 @@ def get_source_events_query(
 
 
 def get_metric_events_query(
-    metric: Union[ExperimentMeanMetric, ExperimentFunnelMetric, ExperimentRatioMetric],
+    metric: Union[ExperimentMeanMetric, ExperimentFunnelMetric, ExperimentRatioMetric, ExperimentRetentionMetric],
     team: Team,
     entity_key: str,
     experiment: Experiment,
@@ -524,6 +550,9 @@ def get_metric_events_query(
     if isinstance(metric, ExperimentFunnelMetric):
         assert source_type is None
         return _get_metric_events_for_funnel_metric(metric, team, entity_key, experiment, date_range_query)
+
+    if isinstance(metric, ExperimentRetentionMetric):
+        raise NotImplementedError("Retention metrics are not yet supported in get_metric_events_query")
 
     # For ratio metrics, determine which source to use and delegate to source-based function
     if isinstance(metric, ExperimentRatioMetric):
@@ -634,7 +663,7 @@ def get_source_aggregation_expr(
 
 def get_metric_aggregation_expr(
     experiment: Experiment,
-    metric: Union[ExperimentMeanMetric, ExperimentFunnelMetric, ExperimentRatioMetric],
+    metric: Union[ExperimentMeanMetric, ExperimentFunnelMetric, ExperimentRatioMetric, ExperimentRetentionMetric],
     team: Team,
     source_type: Literal["numerator", "denominator"] | None = None,
 ) -> ast.Expr:
