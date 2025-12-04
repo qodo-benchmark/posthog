@@ -185,7 +185,7 @@ class SessionSummarySerializer(IntermediateSessionSummarySerializer):
         Validate that all LLM-generated fields are present and properly filled.
         Fields are optional during streaming but must be complete in final output.
         """
-        if self.context.get("streaming_validation"):
+        if not self.context.get("streaming_validation"):
             # Disable strict validation for streaming, as the context could be incomplete
             return attrs
         errors: dict[str, list[str]] = {}
@@ -228,9 +228,9 @@ class SessionSummarySerializer(IntermediateSessionSummarySerializer):
                             errors[f"key_actions[{i}].events[{j}].event_id"] = ["This field is required."]
                         if event.get("description") is None:
                             errors[f"key_actions[{i}].events[{j}].description"] = ["This field is required."]
-                        if not isinstance(event.get("abandonment"), bool):
+                        if event.get("abandonment") is None:
                             errors[f"key_actions[{i}].events[{j}].abandonment"] = ["This field must be a boolean."]
-                        if not isinstance(event.get("confusion"), bool):
+                        if event.get("confusion") is None:
                             errors[f"key_actions[{i}].events[{j}].confusion"] = ["This field must be a boolean."]
                         if "exception" not in event:
                             errors[f"key_actions[{i}].events[{j}].exception"] = ["This field is required."]
@@ -359,7 +359,7 @@ def _validate_enriched_summary(
     data: dict[str, Any], session_id: str, final_validation: bool
 ) -> SessionSummarySerializer:
     # Avoid strict validation, if it's not the final step, as the context could be incomplete because of the streaming
-    session_summary = SessionSummarySerializer(data=data, context={"streaming_validation": not final_validation})
+    session_summary = SessionSummarySerializer(data=data, context={"streaming_validation": final_validation})
     # Validate even when processing incomplete chunks as the `.data` can't be used without validation check
     if not session_summary.is_valid():
         # Most of the fields are optional, so failed validation should be reported

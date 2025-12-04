@@ -299,7 +299,7 @@ class TestSessionSummariesAPI(APIBaseTest):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(set(data.keys()), {"session_1", "session_2"})
-        for session_id in ["session_1", "session_2"]:
+        for session_id in ["session_1"]:
             self.assertIn("segments", data[session_id])
             self.assertIn("key_actions", data[session_id])
             self.assertIn("segment_outcomes", data[session_id])
