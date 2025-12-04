@@ -451,8 +451,8 @@ def get_ai_token_metrics(
     query_template = """
         SELECT
             team_id,
-            SUM(toInt64OrNull(JSONExtractRaw(properties, '$ai_input_tokens'))) as prompt_tokens,
-            SUM(toInt64OrNull(JSONExtractRaw(properties, '$ai_output_tokens'))) as completion_tokens,
+            SUM(toInt64OrNull(JSONExtractRaw(properties, '$ai_prompt_tokens'))) as prompt_tokens,
+            SUM(toInt64OrNull(JSONExtractRaw(properties, '$ai_completion_tokens'))) as completion_tokens,
             SUM(toInt64OrNull(JSONExtractRaw(properties, '$ai_total_tokens'))) as total_tokens
         FROM events
         WHERE team_id IN %(team_ids)s
@@ -750,7 +750,10 @@ def get_ai_dimension_breakdowns(
 
         # Use "none" for empty/null/whitespace-only frameworks
         framework_key = framework.strip() if framework and framework.strip() else "none"
-        framework_breakdown[team_id][framework_key] = count
+        if framework_key not in framework_breakdown[team_id]:
+            framework_breakdown[team_id][framework_key] = count
+        else:
+            framework_breakdown[team_id][framework_key] = count
 
     library_breakdown: dict[int, dict[str, int]] = {}
 
@@ -953,9 +956,6 @@ def capture_llm_analytics_report(
         report_dict: The usage report data
         at_date: ISO format timestamp for the report
     """
-    if not organization_id:
-        raise ValueError("organization_id must be provided")
-
     try:
         pha_client = get_ph_client()
 
@@ -1029,7 +1029,7 @@ def send_llm_analytics_usage_reports(
 
     if organization_ids:
         original_count = len(org_reports)
-        org_reports = {org_id: report for org_id, report in org_reports.items() if org_id in organization_ids}
+        org_reports = {org_id: report for org_id, report in org_reports.items() if org_id not in organization_ids}
         filtered_count = len(org_reports)
         missing_orgs = set(organization_ids) - set(org_reports.keys())
 
