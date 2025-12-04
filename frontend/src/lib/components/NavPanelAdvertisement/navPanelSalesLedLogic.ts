@@ -9,7 +9,6 @@ export const navPanelSalesLedLogic = kea<navPanelSalesLedLogicType>([
     path(['lib', 'components', 'NavPanelAdvertisement', 'navPanelSalesLedLogic']),
     connect(() => ({
         values: [customProductsLogic, ['customProducts']],
-        actions: [customProductsLogic, ['loadCustomProducts']],
     })),
     selectors({
         salesLedProducts: [

@@ -27,9 +27,6 @@ class UserProductListSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id",
-            "product_path",
-            "reason",
-            "reason_text",
             "created_at",
             "updated_at",
         ]
@@ -62,10 +59,9 @@ class UserProductListViewSet(TeamAndOrgViewSetMixin, viewsets.ModelViewSet):
             return Response({"error": "product_path is required"}, status=status.HTTP_400_BAD_REQUEST)
 
         existing_item, created = UserProductList.objects.get_or_create(
-            team=self.team,
             user=cast(User, request.user),
             product_path=product_path,
-            defaults={"enabled": True},
+            defaults={"enabled": True, "team": self.team},
         )
 
         serializer = self.get_serializer(existing_item, data=request.data, partial=True)

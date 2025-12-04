@@ -75,7 +75,7 @@ class UserProductListInlineForm(forms.ModelForm):
         errors = {}
 
         # Only validate for new instances (when creating, not editing)
-        if user and user.allow_sidebar_suggestions is False:
+        if self.instance and not self.instance._state.adding and user and user.allow_sidebar_suggestions is False:
             errors["user"] = f"User has disabled sidebar suggestions, can't update."
 
         if self.instance and not self.instance._state.adding:
