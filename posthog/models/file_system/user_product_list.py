@@ -262,7 +262,7 @@ class UserProductList(UUIDModel, UpdatedMetaFields):
 
         ignored_categories_set = set(ignored_categories)
 
-        user_enabled_products = UserProductList.objects.filter(user=user, team=team, enabled=True).values_list(
+        user_enabled_products = UserProductList.objects.filter(user=user, enabled=True).values_list(
             "product_path", flat=True
         )
 
@@ -305,7 +305,7 @@ class UserProductList(UUIDModel, UpdatedMetaFields):
                 product_path=product_path,
                 defaults={
                     "enabled": True,
-                    "reason": UserProductList.Reason.USED_SIMILAR_PRODUCTS,
+                    "reason": UserProductList.Reason.USED_BY_COLLEAGUES,
                 },
             )
 

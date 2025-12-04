@@ -87,4 +87,4 @@ class Products:
         for product in Products.products():
             category = product.category or "Other"
             products_by_category[category].append(product.path)
-        return dict(products_by_category)
+        return products_by_category

@@ -326,7 +326,14 @@ class SyncCrossSellProductsResult:
     status: Literal["success", "failed", "error"]
 
 
-@dagster.op
+@dagster.op(
+    retry_policy=dagster.RetryPolicy(
+        max_retries=3,
+        delay=1,
+        backoff=dagster.Backoff.EXPONENTIAL,
+        jitter=dagster.Jitter.PLUS_MINUS,
+    )
+)
 def sync_cross_sell_products_for_team_op(
     context: dagster.OpExecutionContext,
     team_ids: list[int],
