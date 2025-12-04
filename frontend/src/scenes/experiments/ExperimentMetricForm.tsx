@@ -524,7 +524,7 @@ export function ExperimentMetricForm({
                                 <span className="text-muted">to</span>
                                 <LemonInput
                                     type="number"
-                                    min={metric.retention_window_start || 0}
+                                    min={0}
                                     value={metric.retention_window_end}
                                     onChange={(value) => {
                                         handleSetMetric({

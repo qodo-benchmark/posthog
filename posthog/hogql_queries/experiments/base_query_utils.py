@@ -50,6 +50,10 @@ def get_data_warehouse_metric_source(
             return metric.numerator
         elif isinstance(metric.denominator, ExperimentDataWarehouseNode):
             return metric.denominator
+    elif isinstance(metric, ExperimentRetentionMetric):
+        # For retention metrics, check both start_event and completion_event for data warehouse sources
+        if isinstance(metric.start_event, ExperimentDataWarehouseNode):
+            return metric.start_event
     return None
 
 
@@ -321,7 +325,28 @@ def get_exposure_time_window_constraints(
     # If conversion window is set, we limit events to that window
     # Otherwise, metric events are cut off by the metric query itself,
     # which limits events to the duration of the experiment.
-    if metric.conversion_window and metric.conversion_window_unit:
+    # For retention metrics, use retention_window_end instead of conversion_window
+    if isinstance(metric, ExperimentRetentionMetric):
+        conversion_window_seconds = conversion_window_to_seconds(
+            metric.retention_window_start, metric.retention_window_unit
+        )
+        constraints.append(
+            ast.CompareOperation(
+                left=timestamp_field,
+                right=ast.Call(
+                    name="plus",
+                    args=[
+                        exposure_time_field,
+                        ast.Call(
+                            name="toIntervalSecond",
+                            args=[ast.Constant(value=conversion_window_seconds)],
+                        ),
+                    ],
+                ),
+                op=ast.CompareOperationOp.Lt,
+            )
+        )
+    elif metric.conversion_window and metric.conversion_window_unit:
         # Define conversion window as hours after exposure
         constraints.append(
             ast.CompareOperation(

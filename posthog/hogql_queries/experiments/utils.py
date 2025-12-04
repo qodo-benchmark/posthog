@@ -366,6 +366,13 @@ def metric_variant_to_statistic(
             d_statistic=denominator_stat,
             m_d_sum_of_products=variant.numerator_denominator_sum_product or 0.0,
         )
+    elif isinstance(metric, ExperimentRetentionMetric):
+        # Retention metrics behave like funnel metrics (proportion statistics)
+        return SampleMeanStatistic(
+            n=variant.number_of_samples,
+            sum=variant.sum,
+            sum_squares=variant.sum_squares,
+        )
     else:
         # ExperimentFunnelMetric case
         return ProportionStatistic(
