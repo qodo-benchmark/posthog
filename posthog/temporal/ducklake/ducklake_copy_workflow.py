@@ -376,7 +376,7 @@ class DuckLakeCopyDataModelingWorkflow(PostHogWorkflow):
 
         if not should_copy:
             workflow.logger.info(
-                "DuckLake copy workflow disabled by feature flag",
+                "DuckLake Copy Workflow disabled by Feature Flag",
                 **inputs.properties_to_log,
             )
             return
