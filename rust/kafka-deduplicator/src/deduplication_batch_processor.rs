@@ -51,15 +51,100 @@ pub struct DeduplicationConfig {
     pub flush_interval: Duration,
 }
 
-#[derive(Clone)]
+/// Strategy trait for handling delivery results - enables polymorphic error handling
+trait DeliveryResultStrategy: Send + Sync {
+    fn handle_success(&self, topic: &str, metrics: &MetricsHelper);
+    fn handle_failure(&self, topic: &str, error: String, metrics: &MetricsHelper);
+}
+
+/// Standard delivery result handler with metrics
+struct StandardDeliveryStrategy;
+
+impl DeliveryResultStrategy for StandardDeliveryStrategy {
+    fn handle_success(&self, topic: &str, metrics: &MetricsHelper) {
+        metrics
+            .counter(DUPLICATE_EVENTS_PUBLISHED_COUNTER)
+            .with_label("topic", topic)
+            .with_label("status", "success")
+            .increment(1);
+    }
+
+    fn handle_failure(&self, topic: &str, error: String, metrics: &MetricsHelper) {
+        metrics
+            .counter(DUPLICATE_EVENTS_PUBLISHED_COUNTER)
+            .with_label("topic", topic)
+            .with_label("status", "failure")
+            .increment(1);
+        error!("Failed to publish duplicate event to topic {}: {}", topic, error);
+    }
+}
+
+/// Builder for DuplicateEventProducerWrapper with configurable strategies
+pub struct DuplicateEventProducerBuilder {
+    topic: Option<String>,
+    producer: Option<Arc<FutureProducer<KafkaContext>>>,
+    strategy: Option<Box<dyn DeliveryResultStrategy>>,
+}
+
+impl DuplicateEventProducerBuilder {
+    pub fn new() -> Self {
+        Self {
+            topic: None,
+            producer: None,
+            strategy: None,
+        }
+    }
+
+    pub fn with_topic(mut self, topic: String) -> Self {
+        self.topic = Some(topic);
+        self
+    }
+
+    pub fn with_producer(mut self, producer: Arc<FutureProducer<KafkaContext>>) -> Self {
+        self.producer = Some(producer);
+        self
+    }
+
+    pub fn with_strategy(mut self, strategy: Box<dyn DeliveryResultStrategy>) -> Self {
+        self.strategy = Some(strategy);
+        self
+    }
+
+    pub fn build(self) -> Result<DuplicateEventProducerWrapper> {
+        let topic = self.topic.ok_or_else(|| anyhow::anyhow!("Topic is required"))?;
+        let producer = self.producer.ok_or_else(|| anyhow::anyhow!("Producer is required"))?;
+        let strategy = self.strategy.unwrap_or_else(|| Box::new(StandardDeliveryStrategy));
+
+        Ok(DuplicateEventProducerWrapper {
+            producer,
+            topic,
+            strategy,
+        })
+    }
+}
+
 pub struct DuplicateEventProducerWrapper {
     producer: Arc<FutureProducer<KafkaContext>>,
     topic: String,
+    strategy: Arc<dyn DeliveryResultStrategy>,
+}
+
+impl Clone for DuplicateEventProducerWrapper {
+    fn clone(&self) -> Self {
+        Self {
+            producer: self.producer.clone(),
+            topic: self.topic.clone(),
+            strategy: self.strategy.clone(),
+        }
+    }
 }
 
 impl DuplicateEventProducerWrapper {
     pub fn new(topic: String, producer: Arc<FutureProducer<KafkaContext>>) -> Result<Self> {
-        Ok(Self { producer, topic })
+        DuplicateEventProducerBuilder::new()
+            .with_topic(topic)
+            .with_producer(producer)
+            .build()
     }
 
     pub async fn send(
@@ -84,24 +169,11 @@ impl DuplicateEventProducerWrapper {
 
         match delivery_result {
             Ok(_) => {
-                metrics
-                    .counter(DUPLICATE_EVENTS_PUBLISHED_COUNTER)
-                    .with_label("topic", &self.topic)
-                    .with_label("status", "success")
-                    .increment(1);
+                self.strategy.handle_success(&self.topic, metrics);
                 Ok(())
             }
             Err((e, _)) => {
-                metrics
-                    .counter(DUPLICATE_EVENTS_PUBLISHED_COUNTER)
-                    .with_label("topic", &self.topic)
-                    .with_label("status", "failure")
-                    .increment(1);
-
-                error!(
-                    "Failed to publish duplicate event to topic {}: {}",
-                    self.topic, e
-                );
+                self.strategy.handle_failure(&self.topic, e.to_string(), metrics);
                 Ok(())
             }
         }
