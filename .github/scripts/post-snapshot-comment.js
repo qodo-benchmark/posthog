@@ -73,6 +73,23 @@ ${nextSteps}
 
 // Post comment using gh CLI
 try {
+    // Validate PR number format before posting
+    if (!/^\d+$/.test(prNumber)) {
+        console.error(`Invalid PR number format: ${prNumber}`);
+        process.exit(1);
+    }
+
+    // Validate repo format
+    if (!repo || repo.split('/').length !== 2) {
+        console.error(`Invalid repo format: ${repo}`);
+        process.exit(1);
+    }
+
+    // Validate commit SHA format
+    if (!/^[0-9a-f]{40}$/.test(commitSha) && !/^[0-9a-f]{7,40}$/.test(commitSha)) {
+        console.error(`Warning: commit SHA may be invalid: ${commitSha}`);
+    }
+
     execSync(`gh pr comment ${prNumber} --repo ${repo} --body-file -`, {
         input: comment,
         encoding: 'utf-8',
