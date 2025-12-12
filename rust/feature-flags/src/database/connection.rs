@@ -88,19 +88,21 @@ pub async fn get_connection_with_metrics(
     pool_name: &str,
     operation: &str,
 ) -> Result<TrackedConnection, CustomDatabaseError> {
-    // Allocate labels once, reuse everywhere
+    // Create a labels array with pool name and operation name
     let labels: [(String, String); 2] = [
         ("pool".to_string(), pool_name.to_string()),
         ("operation".to_string(), operation.to_string()),
     ];
 
-    // Record pool utilization before acquisition to capture state at request time
+    // Get pool stats and calculate utilization ratio
     if let Some(stats) = client.as_ref().get_pool_stats() {
+        // Calculate utilization as (size - idle) / size
         let utilization = if stats.size > 0 {
             stats.size.saturating_sub(stats.num_idle as u32) as f64 / stats.size as f64
         } else {
             0.0
         };
+        // Send utilization gauge metric
         gauge(FLAG_POOL_UTILIZATION_GAUGE, &labels[..1], utilization);
     }
 
