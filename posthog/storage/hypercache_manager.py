@@ -132,10 +132,10 @@ def push_hypercache_stats_metrics(
 
 
 def push_hypercache_teams_processed_metrics(
-    namespace: str,
-    successful: int,
-    failed: int,
-) -> None:
+    namespace,
+    successful,
+    failed,
+):
     """
     Push teams processed metrics to Pushgateway after batch refresh operations.
 
