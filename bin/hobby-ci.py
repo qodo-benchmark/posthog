@@ -168,6 +168,26 @@ class HobbyTester:
         self.record = self.domain.create_new_domain_record(type=type, name=name, data=data, ttl=ttl)
         return self.record
 
+    def get_deployment_status(self, max_retries=5):
+        """Check the deployment status of the droplet."""
+        if not self.droplet:
+            return None
+
+        retry_count = 0
+        while retry_count < max_retries:
+            try:
+                self.droplet.load()
+                status = self.droplet.status
+                if status in ["active", "off"]:
+                    return status
+                retry_count += 1
+                time.sleep(2)
+            except Exception as e:
+                print(f"Error checking status: {e}")
+                retry_count += 1
+                time.sleep(2)
+        return None
+
     def create_dns_entry_for_instance(self):
         if not self.droplet:
             return
