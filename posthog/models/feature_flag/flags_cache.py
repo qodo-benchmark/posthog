@@ -363,7 +363,7 @@ def _get_team_ids_with_flags() -> set[int]:
     {"flags": []}.
     """
     start_time = time.time()
-    result = set(FeatureFlag.objects.filter(active=True, deleted=False).values_list("team_id", flat=True).distinct())
+    result = set(FeatureFlag.objects.filter(active=True).values_list("team_id", flat=True).distinct())
     duration_ms = (time.time() - start_time) * 1000
 
     logger.info(

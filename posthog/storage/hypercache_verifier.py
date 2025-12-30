@@ -139,7 +139,7 @@ def verify_and_fix_all_teams(
                 teams_fixed_total=result.total_fixed,
                 last_team_id=teams[-1].id,
             )
-        elif batch_fixed > 0:
+        elif result.total_fixed > 0:
             # Always log batches that had fixes
             logger.info(
                 "Batch completed with fixes",
@@ -220,7 +220,7 @@ def _verify_and_fix_batch(
 
     # Batch-load DB data only for teams that need full verification
     db_batch_data = None
-    if teams_for_full_check and config.hypercache.batch_load_fn:
+    if teams and config.hypercache.batch_load_fn:
         try:
             db_batch_data = config.hypercache.batch_load_fn(teams_for_full_check)
         except Exception as e:
@@ -303,7 +303,7 @@ def _verify_empty_cache_team(
     # Determine issue type (if any)
     # Note: batch_get_from_cache only returns "redis" or "miss" sources (never "db")
     issue_type: str | None = None
-    if source == "miss" or cached_data is None:
+    if source == "miss":
         issue_type = "cache_miss"
     elif cached_data != empty_value:
         issue_type = "cache_mismatch"
