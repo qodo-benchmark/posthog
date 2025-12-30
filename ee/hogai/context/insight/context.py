@@ -116,12 +116,12 @@ class InsightContext:
                 query_dict, self.dashboard_filters, self.team
             )
 
+        if self.variables_override:
+            query_dict = apply_dashboard_variables_to_dict(query_dict, self.variables_override, self.team)
+
         if self.filters_override:
             query_dict = await database_sync_to_async(apply_dashboard_filters_to_dict)(
                 query_dict, self.filters_override, self.team
             )
-
-        if self.variables_override:
-            query_dict = apply_dashboard_variables_to_dict(query_dict, self.variables_override, self.team)
 
         return validate_assistant_query(query_dict)

@@ -235,15 +235,6 @@ class UpsertDashboardTool(MaxTool):
                     deleted=True
                 )
 
-        # Un-delete existing soft-deleted tiles
-        tiles_to_undelete = [
-            existing_tiles[i.id] for i in insights if i.id in existing_tiles and existing_tiles[i.id].deleted
-        ]
-        if tiles_to_undelete:
-            DashboardTile.objects_including_soft_deleted.filter(id__in=[t.id for t in tiles_to_undelete]).update(
-                deleted=False
-            )
-
         # Bulk create new tiles
         new_insights = [i for i in insights if i.id not in existing_tiles]
         if new_insights:
@@ -252,6 +243,15 @@ class UpsertDashboardTool(MaxTool):
                     DashboardTile(dashboard=dashboard, insight=insight, deleted=False, layouts={})
                     for insight in new_insights
                 ]
+            )
+
+        # Un-delete existing soft-deleted tiles
+        tiles_to_undelete = [
+            existing_tiles[i.id] for i in insights if i.id in existing_tiles and existing_tiles[i.id].deleted
+        ]
+        if tiles_to_undelete:
+            DashboardTile.objects_including_soft_deleted.filter(id__in=[t.id for t in tiles_to_undelete]).update(
+                deleted=False
             )
 
         return dashboard

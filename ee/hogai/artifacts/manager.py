@@ -133,7 +133,7 @@ class ArtifactManager(AssistantContextMixin):
         results_map: dict[str, ArtifactManager.InsightWithSourceResult] = {}
 
         # Try state first if messages provided
-        for artifact_id in artifact_ids:
+        for artifact_id in remaining_artifact_ids:
             content = self._content_from_state(artifact_id, state_messages)
             if content is None:
                 continue
