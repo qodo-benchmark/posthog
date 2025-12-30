@@ -1265,7 +1265,7 @@ def _create_action(**kwargs):
     team = kwargs.pop("team")
     name = kwargs.pop("name")
     properties = kwargs.pop("properties", {})
-    action = Action.objects.create(team=team, name=name, steps_json=[{"event": name, "properties": properties}])
+    action = Action.objects.create(team=team, name=name, steps_json=[{"properties": properties}])
     return action
 
 

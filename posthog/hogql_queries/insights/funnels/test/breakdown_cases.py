@@ -6,7 +6,6 @@ from typing import Any, Literal, Optional, Union, cast
 
 from posthog.test.base import (
     APIBaseTest,
-    _create_action,
     _create_person,
     also_test_with_materialized_columns,
     also_test_with_person_on_events_v2,
@@ -2742,7 +2741,7 @@ def funnel_breakdown_group_test_factory(funnel_order_type: FunnelOrderType):
     class TestFunnelBreakdownGroup(APIBaseTest):
         def _get_actor_ids_at_step(self, filter, funnel_step, breakdown_value=None):
             filter = Filter(data=filter, team=self.team)
-            person_filter = filter.shallow_clone({"funnel_step": funnel_step, "funnel_step_breakdown": breakdown_value})
+            person_filter = filter.shallow_clone({"funnel_step": funnel_step})
             _, serialized_result, _ = PseudoFunnelActors(person_filter, self.team).get_actors()
 
             return [val["id"] for val in serialized_result]

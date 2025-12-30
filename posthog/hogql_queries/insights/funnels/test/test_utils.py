@@ -50,6 +50,6 @@ class PseudoFunnelActors:
 
         return (
             None,
-            [{"id": actor[0]} for actor in actors],
+            [{"id": x[0]} for x in actors],
             None,
         )
