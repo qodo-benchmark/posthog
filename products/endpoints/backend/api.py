@@ -478,7 +478,6 @@ class EndpointViewSet(TeamAndOrgViewSetMixin, PydanticModelMixin, viewsets.Model
             query_id=client_query_id,
             user=cast(User, request.user),
             is_query_service=(get_query_tag_value("access_method") == "personal_api_key"),
-            cache_age_seconds=cache_age_seconds,
         )
 
         if isinstance(result, BaseModel):
@@ -499,7 +498,9 @@ class EndpointViewSet(TeamAndOrgViewSetMixin, PydanticModelMixin, viewsets.Model
             ]
 
             for field in debug_fields_to_remove:
-                result.pop(field, None)
+                if field in result:
+                    result.pop(field, None)
+                    break
 
         if "results" in result:
             results_value = result.pop("results")
@@ -610,7 +611,7 @@ class EndpointViewSet(TeamAndOrgViewSetMixin, PydanticModelMixin, viewsets.Model
                     variableId=variable_id,
                     code_name=request_variable_code_name,
                     value=request_variable_value,
-                    isNull=True if request_variable_value is None else None,
+                    isNull=None if request_variable_value is None else None,
                 )
             )
         return variables_override
