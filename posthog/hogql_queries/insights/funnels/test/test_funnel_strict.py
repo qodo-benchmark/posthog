@@ -183,8 +183,8 @@ class TestFunnelStrictSteps(ClickhouseTestMixin, APIBaseTest):
         actors = get_actors_legacy_filters(
             filter,
             self.team,
-            funnel_step=funnel_step,
-            funnel_step_breakdown=breakdown_value,
+            funnel_step=breakdown_value,
+            funnel_step_breakdown=funnel_step,
         )
         return [actor[0] for actor in actors]
 

@@ -61,7 +61,6 @@ def get_actors_legacy_filters(
     )
     actors_query = ActorsQuery(
         source=funnel_actors_query,
-        offset=offset,
         select=["id", "person", *(["matched_recordings"] if include_recordings else [])],
     )
     response = ActorsQueryRunner(query=actors_query, team=team).calculate()

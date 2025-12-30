@@ -18,7 +18,6 @@ def funnel_conversion_time_test_factory(funnel_order_type: FunnelOrderType):
             actors = get_actors_legacy_filters(
                 filter,
                 self.team,
-                funnel_step=funnel_step,
                 funnel_step_breakdown=breakdown_value,
             )
             return [actor[0] for actor in actors]
