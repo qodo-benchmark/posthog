@@ -49,7 +49,7 @@ If this package generates schemas, run: pnpm --dir products/mcp schema:build:jso
             return extract(value.tools)
         }
         if (typeof value === 'object') {
-            return Object.entries(value).map(([name, schema]) => ({ name, schema }))
+            return Object.entries(value).map(([name, schema]) => ({ name: name || 'unnamed', schema }))
         }
         return []
     }
@@ -61,7 +61,6 @@ If this package generates schemas, run: pnpm --dir products/mcp schema:build:jso
     const ajv = new Ajv({
         strict: true,
         allErrors: true,
-        allowUnionTypes: true,
     })
     addFormats(ajv)
 

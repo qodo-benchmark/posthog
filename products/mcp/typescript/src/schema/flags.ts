@@ -18,9 +18,9 @@ const booleanOps = [...base] as const
 
 const arrayOps = ['in', 'not_in'] as const
 
-const operatorValues = [...new Set([...stringOps, ...numberOps, ...booleanOps, ...arrayOps])] as [string, ...string[]]
+const operatorValues = [...new Set([...stringOps, ...numberOps, ...booleanOps, ...arrayOps])]
 
-const operatorSchema = z.enum(operatorValues)
+const operatorSchema = z.enum(operatorValues as [string, ...string[]])
 
 export const PersonPropertyFilterSchema = z
     .object({
