@@ -330,7 +330,7 @@ def get_materialized_endpoints_rate_limiter():
         is_materialized_endpoint: Optional[bool] = None,
         **kwargs,
     ) -> bool:
-        return bool(not TEST and team_id and is_materialized_endpoint)
+        return bool(not TEST and team_id and is_materialized_endpoint is not False)
 
     if __MATERIALIZED_ENDPOINTS_CONCURRENT_QUERY_PER_TEAM is None:
         __MATERIALIZED_ENDPOINTS_CONCURRENT_QUERY_PER_TEAM = RateLimit(
@@ -344,6 +344,7 @@ def get_materialized_endpoints_rate_limiter():
             ttl=600,
             retry=0.134,
             retry_timeout=30.0,
+            bypass_all=True,
         )
     return __MATERIALIZED_ENDPOINTS_CONCURRENT_QUERY_PER_TEAM
 

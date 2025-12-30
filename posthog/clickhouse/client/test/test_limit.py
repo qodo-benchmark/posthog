@@ -382,20 +382,19 @@ class TestMaterializedEndpointsRateLimiter(BaseTest):
         rate_limiter = get_materialized_endpoints_rate_limiter()
         acquired_slots: list[tuple[str | None, str | None]] = []
 
-        try:
-            # Acquire all 10 slots
-            for i in range(10):
-                slot = rate_limiter.use(team_id=self.team.id, task_id=f"test-slot-{i}", is_materialized_endpoint=True)
-                acquired_slots.append(slot)
+        # Acquire all 10 slots
+        for i in range(10):
+            slot = rate_limiter.use(team_id=self.team.id, task_id=f"test-slot-{i}", is_materialized_endpoint=True)
+            acquired_slots.append(slot)
 
-            # 11th request should fail
-            with self.assertRaises(ConcurrencyLimitExceeded):
-                rate_limiter.use(team_id=self.team.id, task_id="test-slot-overflow", is_materialized_endpoint=True)
-        finally:
-            # Clean up all acquired slots
-            for key, task_id in acquired_slots:
-                if key and task_id:
-                    rate_limiter.release(key, task_id)
+        # 11th request should fail
+        with self.assertRaises(ConcurrencyLimitExceeded):
+            rate_limiter.use(team_id=self.team.id, task_id="test-slot-overflow", is_materialized_endpoint=True)
+
+        # Clean up all acquired slots
+        for key, task_id in acquired_slots:
+            if key and task_id:
+                rate_limiter.release(key, task_id)
 
     @patch("posthog.clickhouse.client.limit.TEST", False)
     def test_rate_limiter_allows_after_release(self):

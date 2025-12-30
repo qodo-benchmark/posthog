@@ -1047,7 +1047,7 @@ class QueryRunner(ABC, Generic[Q, R, CR]):
                 is_materialized_endpoint=is_materialized_endpoint,
             ),
             get_api_team_rate_limiter().run(
-                is_api=self.is_query_service and not is_materialized_endpoint,
+                is_api=self.is_query_service,
                 team_id=self.team.pk,
                 task_id=self.query_id,
                 limit=concurrency_limit,
