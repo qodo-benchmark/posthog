@@ -32,7 +32,7 @@ function formatPayloadForCodeExample(payload: Record<string, any>): string {
             const comma = isLast ? '' : ','
 
             // Format nested objects
-            if (typeof value === 'object' && value !== null && Object.keys(value).length === 0) {
+            if (typeof value === 'object' && Object.keys(value).length === 0) {
                 return `    "${key}": {}${comma}  // Add ${key} here`
             }
 
@@ -304,7 +304,6 @@ export function EndpointPlayground({ tabId }: EndpointPlaygroundProps): JSX.Elem
                         Execute endpoint
                     </LemonButton>
                     {endpointResult &&
-                        !endpointResultLoading &&
                         (() => {
                             try {
                                 const parsed = JSON.parse(endpointResult)

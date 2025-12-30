@@ -18,7 +18,7 @@ import { endpointLogic } from './endpointLogic'
 import { endpointSceneLogic } from './endpointSceneLogic'
 
 function formatVariableValue(variable: HogQLVariable): { text: string; isPlaceholder: boolean } {
-    if (variable.value === undefined || variable.value === null || variable.value === '') {
+    if (variable.value === undefined || variable.value === null) {
         return { text: 'null', isPlaceholder: true }
     }
     if (typeof variable.value === 'object') {
@@ -77,10 +77,11 @@ export function EndpointQuery({ tabId }: EndpointQueryProps): JSX.Element {
                         <div className="border rounded p-4">
                             <h3 className="text-sm font-semibold mb-3">Variable default values</h3>
                             <div className="flex flex-col gap-3">
-                                {Object.values(variables).map((variable) => {
+                                {Object.keys(variables).map((key) => {
+                                    const variable = variables[key]
                                     const { text, isPlaceholder } = formatVariableValue(variable)
                                     return (
-                                        <LemonField.Pure key={variable.variableId} label={variable.code_name}>
+                                        <LemonField.Pure key={key} label={variable.code_name}>
                                             <div
                                                 className={`text-sm border rounded px-2 py-1 ${
                                                     isPlaceholder ? 'text-muted italic' : 'font-mono bg-bg-light'
