@@ -2,7 +2,7 @@ from posthog.hogql_queries.apply_dashboard_filters import (
     apply_dashboard_filters_to_dict,
     apply_dashboard_variables_to_dict,
 )
-from posthog.models import Team
+from posthog.models import Insight, Team
 from posthog.sync import database_sync_to_async
 
 from ee.hogai.context.insight.query_executor import execute_and_format_query
@@ -44,6 +44,20 @@ class InsightContext:
         self.dashboard_filters = dashboard_filters
         self.filters_override = filters_override
         self.variables_override = variables_override
+
+    @classmethod
+    def extract_query(cls, insight: Insight):
+        """Extract and validate query from insight, handling InsightVizNode wrapper."""
+
+        query = insight.query
+        if isinstance(query, dict) and query.get("source"):
+            query = query.get("source")
+        if not query:
+            return None
+        try:
+            return validate_assistant_query(query)
+        except Exception:
+            return None
 
     async def execute_and_format(
         self,
@@ -102,12 +116,12 @@ class InsightContext:
                 query_dict, self.dashboard_filters, self.team
             )
 
+        if self.variables_override:
+            query_dict = apply_dashboard_variables_to_dict(query_dict, self.variables_override, self.team)
+
         if self.filters_override:
             query_dict = await database_sync_to_async(apply_dashboard_filters_to_dict)(
                 query_dict, self.filters_override, self.team
             )
-
-        if self.variables_override:
-            query_dict = apply_dashboard_variables_to_dict(query_dict, self.variables_override, self.team)
 
         return validate_assistant_query(query_dict)
