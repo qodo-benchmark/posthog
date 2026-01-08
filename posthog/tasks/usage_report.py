@@ -529,7 +529,20 @@ def get_teams_with_billable_event_count_in_period(
         GROUP BY team_id
     """
 
-    return _execute_split_query(begin, end, query_template, {"excluded_events": excluded_events}, num_splits=12)
+    results = _execute_split_query(begin, end, query_template, {"excluded_events": excluded_events}, num_splits=12)
+
+    # Format results for display and log summary statistics
+    total_events = sum(count for _, count in results)
+    team_count = len(results)
+    avg_events = total_events / team_count if team_count > 0 else 0
+
+    # Log formatted summary for monitoring
+    print(f"Billing Report [{begin.strftime('%Y-%m-%d')} to {end.strftime('%Y-%m-%d')}]:")
+    print(f"  Total Teams: {team_count}")
+    print(f"  Total Events: {total_events:,}")
+    print(f"  Average Events/Team: {avg_events:.2f}")
+
+    return results
 
 
 @timed_log()
