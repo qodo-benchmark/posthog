@@ -1,4 +1,9 @@
-use std::{future::ready, sync::Arc};
+use std::{
+    future::ready,
+    panic::{catch_unwind, AssertUnwindSafe},
+    sync::Arc,
+    time::Duration,
+};
 
 use crate::billing_limiters::{FeatureFlagsLimiter, SessionReplayLimiter};
 use crate::database_pools::DatabasePools;
@@ -12,6 +17,7 @@ use common_geoip::GeoIpClient;
 use common_metrics::{setup_metrics_recorder, track_metrics};
 use common_redis::Client as RedisClient;
 use health::HealthRegistry;
+use metrics::gauge;
 use tower::limit::ConcurrencyLimitLayer;
 use tower_http::{
     cors::{AllowHeaders, AllowOrigin, CorsLayer},
@@ -117,11 +123,18 @@ pub fn router(
         feature_flags_billing_limiter,
         session_replay_billing_limiter,
         cookieless_manager,
-        flag_definitions_limiter,
+        flag_definitions_limiter: flag_definitions_limiter.clone(),
         config: config.clone(),
+        flags_rate_limiter: flags_rate_limiter.clone(),
+        ip_rate_limiter: ip_rate_limiter.clone(),
+    };
+
+    spawn_rate_limiter_cleanup_task(
         flags_rate_limiter,
         ip_rate_limiter,
-    };
+        flag_definitions_limiter,
+        config.rate_limiter_cleanup_interval_secs,
+    );
 
     // Very permissive CORS policy, as old SDK versions
     // and reverse proxies might send funky headers.
@@ -175,6 +188,51 @@ pub fn router(
     } else {
         router
     }
+}
+
+/// Spawns a background task to periodically clean up stale rate limiter entries.
+/// Without this, the rate limiters would accumulate entries for every unique
+/// token/IP that makes a request, leading to unbounded memory growth.
+/// See: https://docs.rs/governor/latest/governor/struct.RateLimiter.html#method.retain_recent
+fn spawn_rate_limiter_cleanup_task(
+    flags_rate_limiter: FlagsRateLimiter,
+    ip_rate_limiter: IpRateLimiter,
+    flag_definitions_limiter: FlagDefinitionsRateLimiter,
+    cleanup_interval_secs: u64,
+) {
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(Duration::from_secs(cleanup_interval_secs));
+        loop {
+            interval.tick().await;
+
+            let result = catch_unwind(AssertUnwindSafe(|| {
+                // Report metrics for monitoring
+                gauge!("flags_rate_limiter_token_entries").set(flags_rate_limiter.len() as f64);
+                gauge!("flags_rate_limiter_ip_entries").set(ip_rate_limiter.len() as f64);
+                gauge!("flags_rate_limiter_definitions_entries")
+                    .set(flag_definitions_limiter.len() as f64);
+
+                // Remove stale entries and reclaim memory
+                flags_rate_limiter.cleanup();
+                ip_rate_limiter.cleanup();
+                flag_definitions_limiter.cleanup();
+
+                tracing::debug!(
+                    token_entries = flags_rate_limiter.len(),
+                    ip_entries = ip_rate_limiter.len(),
+                    definitions_entries = flag_definitions_limiter.len(),
+                    "Rate limiter cleanup completed"
+                );
+            }));
+
+            if let Err(e) = result {
+                tracing::error!(
+                    "Rate limiter cleanup panicked: {:?}, will retry next interval",
+                    e
+                );
+            }
+        }
+    });
 }
 
 pub async fn readiness(
