@@ -68,115 +68,156 @@ where
     /// Set up a single partition: import checkpoint and create store.
     /// This is called concurrently for all assigned partitions.
     async fn async_setup_single_partition(&self, partition: &Partition) {
-        // Skip if store already exists
+        // Check if store already exists
         if self
             .store_manager
             .get(partition.topic(), partition.partition_number())
-            .is_some()
+            .is_none()
         {
-            metrics::counter!(
-                REBALANCE_CHECKPOINT_IMPORT_COUNTER,
-                "result" => "skipped",
-                "reason" => "store_exists",
-            )
-            .increment(1);
-            return;
-        }
-
-        // Try to import checkpoint from S3 directly into store directory
-        if let Some(ref importer) = self.checkpoint_importer {
-            match importer
-                .import_checkpoint_for_topic_partition(
-                    partition.topic(),
-                    partition.partition_number(),
-                )
-                .await
-            {
-                Ok(path) => {
-                    // OK now we need to register the new store with the manager
-                    match self.store_manager.restore_imported_store(
+            // Try to import checkpoint from S3 directly into store directory
+            if let Some(ref importer) = self.checkpoint_importer {
+                match importer
+                    .import_checkpoint_for_topic_partition(
                         partition.topic(),
                         partition.partition_number(),
-                        &path,
-                    ) {
-                        Ok(_) => {
-                            metrics::counter!(
-                                REBALANCE_CHECKPOINT_IMPORT_COUNTER,
-                                "result" => "success",
-                            )
-                            .increment(1);
-                            info!(
-                                topic = partition.topic(),
-                                partition = partition.partition_number(),
-                                path = %path.display(),
-                                "Imported checkpoint for partition"
-                            );
+                    )
+                    .await
+                {
+                    Ok(path) => {
+                        // OK now we need to register the new store with the manager
+                        match self.store_manager.restore_imported_store(
+                            partition.topic(),
+                            partition.partition_number(),
+                            &path,
+                        ) {
+                            Ok(_) => {
+                                metrics::counter!(
+                                    REBALANCE_CHECKPOINT_IMPORT_COUNTER,
+                                    "result" => "success",
+                                )
+                                .increment(1);
+                                info!(
+                                    topic = partition.topic(),
+                                    partition = partition.partition_number(),
+                                    path = %path.display(),
+                                    "Imported checkpoint for partition"
+                                );
+                            }
+                            Err(e) => {
+                                metrics::counter!(
+                                    REBALANCE_CHECKPOINT_IMPORT_COUNTER,
+                                    "result" => "failed",
+                                    "reason" => "restore",
+                                )
+                                .increment(1);
+                                error!(
+                                    topic = partition.topic(),
+                                    partition = partition.partition_number(),
+                                    error = %e,
+                                    "Failed to restore checkpoint",
+                                );
 
-                            // no need to fall through to get-or-create flow
-                            return;
+                                // Create the store since restore failed
+                                match self
+                                    .store_manager
+                                    .get_or_create_for_rebalance(partition.topic(), partition.partition_number())
+                                    .await
+                                {
+                                    Ok(_) => {
+                                        info!(
+                                            "Pre-created store for partition {}:{}",
+                                            partition.topic(),
+                                            partition.partition_number()
+                                        );
+                                    }
+                                    Err(e) => {
+                                        error!(
+                                            "Failed to pre-create store for partition {}:{}: {}",
+                                            partition.topic(),
+                                            partition.partition_number(),
+                                            e
+                                        );
+                                    }
+                                }
+                            }
                         }
-                        Err(e) => {
-                            metrics::counter!(
-                                REBALANCE_CHECKPOINT_IMPORT_COUNTER,
-                                "result" => "failed",
-                                "reason" => "restore",
-                            )
-                            .increment(1);
-                            error!(
-                                topic = partition.topic(),
-                                partition = partition.partition_number(),
-                                error = %e,
-                                "Failed to restore checkpoint",
-                            );
+                    }
+                    Err(e) => {
+                        metrics::counter!(
+                            REBALANCE_CHECKPOINT_IMPORT_COUNTER,
+                            "result" => "failed",
+                            "reason" => "import",
+                        )
+                        .increment(1);
+                        warn!(
+                            topic = partition.topic(),
+                            partition = partition.partition_number(),
+                            error = %e,
+                            "Failed to import checkpoint for partition"
+                        );
+
+                        // Create the store since import failed
+                        match self
+                            .store_manager
+                            .get_or_create_for_rebalance(partition.topic(), partition.partition_number())
+                            .await
+                        {
+                            Ok(_) => {
+                                info!(
+                                    "Pre-created store for partition {}:{}",
+                                    partition.topic(),
+                                    partition.partition_number()
+                                );
+                            }
+                            Err(e) => {
+                                error!(
+                                    "Failed to pre-create store for partition {}:{}: {}",
+                                    partition.topic(),
+                                    partition.partition_number(),
+                                    e
+                                );
+                            }
                         }
                     }
                 }
-                Err(e) => {
-                    metrics::counter!(
-                        REBALANCE_CHECKPOINT_IMPORT_COUNTER,
-                        "result" => "failed",
-                        "reason" => "import",
-                    )
-                    .increment(1);
-                    warn!(
-                        topic = partition.topic(),
-                        partition = partition.partition_number(),
-                        error = %e,
-                        "Failed to import checkpoint for partition"
-                    );
+            } else {
+                metrics::counter!(
+                    REBALANCE_CHECKPOINT_IMPORT_COUNTER,
+                    "result" => "skipped",
+                    "reason" => "disabled",
+                )
+                .increment(1);
+
+                // Create the store since importer is disabled
+                match self
+                    .store_manager
+                    .get_or_create_for_rebalance(partition.topic(), partition.partition_number())
+                    .await
+                {
+                    Ok(_) => {
+                        info!(
+                            "Pre-created store for partition {}:{}",
+                            partition.topic(),
+                            partition.partition_number()
+                        );
+                    }
+                    Err(e) => {
+                        error!(
+                            "Failed to pre-create store for partition {}:{}: {}",
+                            partition.topic(),
+                            partition.partition_number(),
+                            e
+                        );
+                    }
                 }
             }
         } else {
             metrics::counter!(
                 REBALANCE_CHECKPOINT_IMPORT_COUNTER,
                 "result" => "skipped",
-                "reason" => "disabled",
+                "reason" => "store_exists",
             )
             .increment(1);
-        }
-
-        // Create the store (will use imported checkpoint files if present)
-        match self
-            .store_manager
-            .get_or_create_for_rebalance(partition.topic(), partition.partition_number())
-            .await
-        {
-            Ok(_) => {
-                info!(
-                    "Pre-created store for partition {}:{}",
-                    partition.topic(),
-                    partition.partition_number()
-                );
-            }
-            Err(e) => {
-                error!(
-                    "Failed to pre-create store for partition {}:{}: {}",
-                    partition.topic(),
-                    partition.partition_number(),
-                    e
-                );
-                // Don't fail - the processor will retry on first message
-            }
         }
     }
 }
