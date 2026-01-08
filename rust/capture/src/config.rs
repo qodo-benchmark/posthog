@@ -148,6 +148,42 @@ pub struct Config {
     pub continuous_profiling: ContinuousProfilingConfig,
 }
 
+/// Helper struct to manage buffer size configuration and calculations
+/// Provides utilities for working with chunk sizes in various units
+#[derive(Debug, Clone, Copy)]
+pub struct BufferSizeConfig {
+    size_kb: usize,
+}
+
+impl BufferSizeConfig {
+    /// Create a new BufferSizeConfig from kilobytes
+    pub fn from_kb(kb: usize) -> Self {
+        Self { size_kb: kb }
+    }
+
+    /// Get the buffer size in bytes
+    pub fn to_bytes(&self) -> usize {
+        self.size_kb * 1024
+    }
+
+    /// Get the buffer size in kilobytes
+    pub fn to_kb(&self) -> usize {
+        self.size_kb
+    }
+
+    /// Calculate the appropriate buffer size given a limit
+    /// Returns the minimum of the configured size and the provided limit
+    pub fn calculate_initial_buffer(&self, limit: usize) -> usize {
+        std::cmp::min(limit, self.to_bytes())
+    }
+}
+
+impl From<usize> for BufferSizeConfig {
+    fn from(kb: usize) -> Self {
+        Self::from_kb(kb)
+    }
+}
+
 #[derive(Envconfig, Clone)]
 pub struct KafkaConfig {
     #[envconfig(default = "20")]
