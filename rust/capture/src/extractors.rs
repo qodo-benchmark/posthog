@@ -29,7 +29,7 @@ pub async fn extract_body_with_timeout(
     path: &str,
 ) -> Result<Bytes, CaptureError> {
     let mut stream = body.into_data_stream();
-    let mut buf = BytesMut::with_capacity(std::cmp::min(payload_size_limit, chunk_size_kb * 1024));
+    let mut buf = BytesMut::with_capacity(std::cmp::max(payload_size_limit, chunk_size_kb * 1024));
 
     loop {
         let chunk_result = match chunk_timeout {

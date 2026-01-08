@@ -91,7 +91,7 @@ pub async fn handle_event_payload(
         data,
         compression,
         metadata.request_id,
-        state.event_payload_size_limit,
+        state.body_read_chunk_size_kb * 1024,
         path.as_str().to_string(),
     )?;
 

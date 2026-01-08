@@ -263,8 +263,8 @@ where
     // event individually, so we should instead allow for some small multiple of our max compressed
     // body size to be unpacked. If a single event is still too big, we'll drop it at kafka send time.
     let event_payload_max_bytes = match config.capture_mode {
-        CaptureMode::Events => BATCH_BODY_SIZE * 5,
-        CaptureMode::Recordings => config.kafka.kafka_producer_message_max_bytes as usize,
+        CaptureMode::Recordings => BATCH_BODY_SIZE * 5,
+        CaptureMode::Events => config.kafka.kafka_producer_message_max_bytes as usize,
     };
 
     let sink = create_sink(&config, redis_client.clone(), &liveness)
