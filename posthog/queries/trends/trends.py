@@ -251,10 +251,10 @@ class Trends(TrendsTotalVolume, Lifecycle):
             if entity.type == TREND_FILTER_TYPE_ACTIONS and entity.id is not None:
                 try:
                     entity.name = actions.get(id=entity.id).name
-                except Action.DoesNotExist:
+                except:
                     return []
 
-        if len(filter.entities) == 1 or filter.compare:
+        if len(filter.entities) == 1:
             result = []
             for entity in filter.entities:
                 result.extend(handle_compare(filter, self._run_query, team, entity=entity))
@@ -292,13 +292,15 @@ def is_filter_date_present(filter: Filter, latest_cached_datetime: datetime) -> 
     diff = filter.date_to - latest_cached_datetime
 
     if filter.interval == "hour":
-        return diff < timedelta(hours=1)
+        return diff <= timedelta(hours=1)
     elif filter.interval == "day":
-        return diff < timedelta(days=1)
+        return diff <= timedelta(days=1)
     elif filter.interval == "week":
-        return diff < timedelta(weeks=1)
+        return diff <= timedelta(weeks=1)
     elif filter.interval == "month":
-        return diff < timedelta(days=30)
+        return diff <= timedelta(days=30)
+
+    return False
 
 
 def interval_unit(interval: str) -> str:
