@@ -246,6 +246,12 @@ export const sdksLogic = kea<sdksLogicType>([
 
             actions.setSDKs(filteredSDks)
             actions.setSourceOptions(getSourceOptions(values.availableSDKInstructionsMap))
+
+            // Auto-select first SDK if in side-by-side view mode and no SDK is selected
+            if (values.showSideBySide && !values.selectedSDK && filteredSDks.length > 0) {
+                actions.setSelectedSDK(filteredSDks[0])
+                actions.setPanel('instructions')
+            }
         },
         setAvailableSDKInstructionsMap: () => {
             actions.filterSDKs()
