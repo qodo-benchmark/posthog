@@ -24,7 +24,7 @@ jobs:
                   filters: |
                       mcp:
                         - 'services/mcp/**'
-                        - '.github/workflows/mcp-ci.yml'
+                        - '.github/workflows/ci-mcp.yml'
                         - '.github/workflows/mcp-publish.yml'
 
     unit-tests:

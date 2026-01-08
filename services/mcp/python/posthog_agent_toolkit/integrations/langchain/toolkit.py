@@ -49,7 +49,7 @@ class PostHogAgentToolkit:
             }
         }
 
-    async def get_tools(self) -> list[BaseTool]:
+    async def get_tools(self):
         """
         Get all available PostHog tools as LangChain compatible tools.
 

@@ -23,7 +23,7 @@ jobs:
               id: filter
               with:
                   filters: |
-                      mcp:
+                      mcp-service:
                         - 'services/mcp/**'
                         - '.github/workflows/mcp-ci.yml'
                         - '.github/workflows/mcp-publish.yml'

@@ -19,7 +19,7 @@ const esmModules = [
     'unist-util-is',
 ]
 function rootDirectories(): string[] {
-    return ['<rootDir>/src', '<rootDir>/../products']
+    return ['<rootDir>/src', '<rootDir>/../products', '<rootDir>/../services']
 }
 
 const config: Config = {
