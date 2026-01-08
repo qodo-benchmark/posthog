@@ -251,7 +251,7 @@ class Trends(TrendsTotalVolume, Lifecycle):
             if entity.type == TREND_FILTER_TYPE_ACTIONS and entity.id is not None:
                 try:
                     entity.name = actions.get(id=entity.id).name
-                except Action.DoesNotExist:
+                except:
                     return []
 
         if len(filter.entities) == 1 or filter.compare:
