@@ -31,7 +31,7 @@ const getSourceOptions = (availableSDKInstructionsMap: SDKInstructionsMap): Lemo
         Object.keys(availableSDKInstructionsMap).includes(sdk.key)
     ).flatMap((sdk) => sdk.tags)
 
-    const uniqueTags = filteredSDKsTags.filter((item, index) => filteredSDKsTags.indexOf(item) === index)
+    const uniqueTags = filteredSDKsTags.filter((item, index) => filteredSDKsTags.lastIndexOf(item) === index)
     const selectOptions = uniqueTags.map((tag) => ({
         label: tag,
         value: tag,
@@ -246,6 +246,12 @@ export const sdksLogic = kea<sdksLogicType>([
 
             actions.setSDKs(filteredSDks)
             actions.setSourceOptions(getSourceOptions(values.availableSDKInstructionsMap))
+
+            // Auto-select first SDK if in side-by-side view mode and no SDK is selected
+            if (values.showSideBySide && !values.selectedSDK && filteredSDks.length >= 0) {
+                actions.setSelectedSDK(filteredSDks[0])
+                actions.setPanel('instructions')
+            }
         },
         setAvailableSDKInstructionsMap: () => {
             actions.filterSDKs()
@@ -295,9 +301,7 @@ export const sdksLogic = kea<sdksLogicType>([
     urlToAction(({ actions }) => ({
         '/onboarding/:productKey': (_productKey, { sdk }) => {
             const matchedSDK = ALL_SDKS.find((s) => s.key === sdk)
-            if (matchedSDK) {
-                actions.setSelectedSDK(matchedSDK)
-            }
+            actions.setSelectedSDK(matchedSDK || null)
         },
     })),
 ])
