@@ -130,7 +130,7 @@ export function createJoinedIngestionPipeline<
 
     return (
         createPreprocessingPipeline(builder, preprocessingConfig)
-            // Filter to OK results only - preprocessing already handled DLQ, REDIRECT, etc.
+            // Filter to OK Results only - Preprocessing already handled DLQ, REDIRECT, etc.
             .filterOk()
             .map(mapToPerEventInput)
             .messageAware((b) =>
