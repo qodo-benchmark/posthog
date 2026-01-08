@@ -227,8 +227,8 @@ fn spawn_rate_limiter_cleanup_task(
 
             if let Err(e) = result {
                 tracing::error!(
-                    ?e,
-                    "Rate limiter cleanup panicked, will retry next interval"
+                    "Rate limiter cleanup panicked: {:?}, will retry next interval",
+                    e
                 );
             }
         }
