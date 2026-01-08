@@ -96,9 +96,6 @@ export class ConcurrentlyGroupingBatchPipeline<TInput, TIntermediate, TOutput, T
     private startAvailableProcessing(): void {
         for (const [key, queue] of this.groupQueues) {
             if (queue.length > 0 && !this.activeProcessing.has(key)) {
-                // Delete the key to avoid memory leaks from unbounded keys
-                this.groupQueues.delete(key)
-
                 const processingPromise = this.processGroupSequentially(queue).then((results) => {
                     this.completedResults.push(results)
                     this.activeProcessing.delete(key)
@@ -106,6 +103,9 @@ export class ConcurrentlyGroupingBatchPipeline<TInput, TIntermediate, TOutput, T
                 })
 
                 this.activeProcessing.set(key, processingPromise)
+
+                // Delete the key to avoid memory leaks from unbounded keys
+                this.groupQueues.delete(key)
             }
         }
     }

@@ -405,8 +405,10 @@ export class IngestionConsumer {
         this.joinedPipeline.feed(batch)
 
         // Drain the pipeline
-        while ((await this.joinedPipeline.next()) !== null) {
+        let result = await this.joinedPipeline.next()
+        while (result !== null) {
             // Continue until all results are processed
+            result = await this.joinedPipeline.next()
         }
     }
 

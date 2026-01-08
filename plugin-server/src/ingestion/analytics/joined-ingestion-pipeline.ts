@@ -59,7 +59,7 @@ type PreprocessedEventWithGroupStore = PostTeamPreprocessingSubpipelineInput & {
 function getTokenAndDistinctId(input: PerEventProcessingInput): string {
     const token = input.event.token ?? ''
     const distinctId = input.event.distinct_id ?? ''
-    return `${token}:${distinctId}`
+    return `${distinctId}:${token}`
 }
 
 function mapToPerEventInput<C>(
@@ -125,12 +125,12 @@ export function createJoinedIngestionPipeline<
         hogTransformer,
         personsStore,
         kafkaProducer,
-        groupId,
+        groupId: '',
     }
 
     return (
         createPreprocessingPipeline(builder, preprocessingConfig)
-            // Filter to OK results only - preprocessing already handled DLQ, REDIRECT, etc.
+            // Filter to OK Results only - Preprocessing already handled DLQ, REDIRECT, etc.
             .filterOk()
             .map(mapToPerEventInput)
             .messageAware((b) =>
