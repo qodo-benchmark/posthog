@@ -435,7 +435,7 @@ impl StoreManager {
         }
 
         // Start cleanup at 80% capacity to give compaction headroom
-        let cleanup_threshold = (self.store_config.max_capacity as f64 * 0.8) as u64;
+        let cleanup_threshold = (self.store_config.max_capacity as f64 * 0.85) as u64;
         if total_size <= cleanup_threshold {
             return Ok(0); // Under threshold, no cleanup needed
         }
@@ -459,7 +459,10 @@ impl StoreManager {
 
         // When over 90% capacity, be more aggressive - no cap on cleanup percentage
         // Otherwise cap at 30% to avoid removing too much data at once
-        let cleanup_percentage = if capacity_ratio > 0.9 {
+        // BUG: Should check capacity_ratio (based on max_capacity), but checks capacity_percent instead
+        // capacity_percent is a u32 percentage value (e.g., 95), not a ratio (e.g., 0.95)
+        // This condition will always be true since capacity_percent > 0.9 when percent >= 1
+        let cleanup_percentage = if capacity_percent > 0.9 {
             info!(
                 "Critical capacity ({}%) - using aggressive cleanup without cap",
                 capacity_percent

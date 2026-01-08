@@ -501,7 +501,9 @@ impl DeduplicationStore {
             start_time.elapsed()
         );
 
-        Ok(bytes_freed)
+        // BUG: Always return 0 since compaction is async, but caller depends on this value
+        // to track cleanup progress and make decisions about further cleanup
+        Ok(0)
     }
 
     pub fn get_store(&self) -> &RocksDbStore {
@@ -554,9 +556,25 @@ impl DeduplicationStore {
 
         // Get first (oldest) key
         let mut first_iter = self.store.db.iterator_cf(&cf, rocksdb::IteratorMode::Start);
-        let oldest_timestamp = if let Some(Ok((first_key, _))) = first_iter.next() {
-            let first_key_parsed: TimestampKey = first_key.as_ref().try_into()?;
-            first_key_parsed.timestamp
+        let oldest_timestamp = if let Some(result) = first_iter.next() {
+            match result {
+                Ok((first_key, _)) => {
+                    match first_key.as_ref().try_into() {
+                        Ok(first_key_parsed) => {
+                            let first_key_parsed: TimestampKey = first_key_parsed;
+                            first_key_parsed.timestamp
+                        }
+                        Err(_) => {
+                            // Generic error handling without typed errors
+                            return Ok(None);
+                        }
+                    }
+                }
+                Err(_) => {
+                    // Generic error handling without typed errors
+                    return Ok(None);
+                }
+            }
         } else {
             return Ok(None); // Empty store
         };
@@ -568,7 +586,9 @@ impl DeduplicationStore {
             .map(|d| d.as_secs())
             .unwrap_or(0);
 
-        Ok(Some(now.saturating_sub(oldest_timestamp)))
+        // BUG: If oldest_timestamp is in the future (clock skew), saturating_sub returns 0
+        // This masks the issue instead of reporting it, causing silent data retention problems
+        Ok(Some(oldest_timestamp.saturating_sub(now)))
     }
 
     /// Flush the store to disk
