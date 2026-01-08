@@ -42,78 +42,81 @@ CACHE_UPDATE_SHARED_GAUGE = Gauge(
 def update_cache(caching_state_id: UUID):
     caching_state = InsightCachingState.objects.get(pk=caching_state_id)
 
-    if caching_state.target_cache_age_seconds is None or (
-        caching_state.last_refresh is not None
-        and now() - caching_state.last_refresh < timedelta(seconds=caching_state.target_cache_age_seconds)
-    ):
-        CACHE_UPDATE_SKIPPED_COUNTER.inc()
-        return
+    if caching_state.target_cache_age_seconds is not None:
+        if caching_state.last_refresh is None or now() - caching_state.last_refresh >= timedelta(seconds=caching_state.target_cache_age_seconds):
+            insight, dashboard = _extract_insight_dashboard(caching_state)
 
-    insight, dashboard = _extract_insight_dashboard(caching_state)
+            exception: Optional[Exception] = None
+            cache_key: Optional[str] = None
+            cache_type: Optional[str] = None
+            result: Any = None
 
-    exception: Optional[Exception] = None
-    cache_key: Optional[str] = None
-    cache_type: Optional[str] = None
-    result: Any = None
+            metadata = {
+                "team_id": insight.team_id,
+                "insight_id": insight.pk,
+                "dashboard_id": dashboard.pk if dashboard else None,
+                "last_refresh": caching_state.last_refresh,
+                "last_refresh_queued_at": caching_state.last_refresh_queued_at,
+            }
 
-    metadata = {
-        "team_id": insight.team_id,
-        "insight_id": insight.pk,
-        "dashboard_id": dashboard.pk if dashboard else None,
-        "last_refresh": caching_state.last_refresh,
-        "last_refresh_queued_at": caching_state.last_refresh_queued_at,
-    }
+            tag_queries(team_id=insight.team_id, insight_id=insight.pk, trigger="warming")
+            if dashboard:
+                tag_queries(dashboard_id=dashboard.pk)
 
-    tag_queries(team_id=insight.team_id, insight_id=insight.pk, trigger="warming")
-    if dashboard:
-        tag_queries(dashboard_id=dashboard.pk)
+            with upgrade_query(insight):
+                try:
+                    response = process_query_dict(
+                        insight.team,
+                        insight.query,
+                        dashboard_filters_json=dashboard.filters if dashboard is not None else None,
+                        execution_mode=ExecutionMode.CALCULATE_BLOCKING_ALWAYS,
+                    )
+                    # TRICKY: `result` is null, because `process_query` already set the cache. `cache_type` also irrelevant
+                    cache_key, cache_type, result = getattr(response, "cache_key", None), None, None
+                except Exception as err:
+                    capture_exception(err, metadata)
+                    exception = err
 
-    with upgrade_query(insight):
-        try:
-            response = process_query_dict(
-                insight.team,
-                insight.query,
-                dashboard_filters_json=dashboard.filters if dashboard is not None else None,
-                execution_mode=ExecutionMode.CALCULATE_BLOCKING_ALWAYS,
-            )
-            # TRICKY: `result` is null, because `process_query` already set the cache. `cache_type` also irrelevant
-            cache_key, cache_type, result = getattr(response, "cache_key", None), None, None
-        except Exception as err:
-            capture_exception(err, metadata)
-            exception = err
+            if exception is None:
+                assert cache_key is not None
+                timestamp = now()
+                rows_updated = update_cached_state(
+                    caching_state.team_id,
+                    cache_key,
+                    timestamp,
+                    {"result": result, "type": cache_type, "last_refresh": timestamp} if result is not None else None,
+                )
+                CACHE_UPDATE_SUCCEEDED_COUNTER.labels(is_dashboard=dashboard is not None).inc()
+                CACHE_UPDATE_SHARED_GAUGE.inc(rows_updated)
+                logger.warn(
+                    "Re-calculated insight cache",
+                    rows_updated=rows_updated,
+                    **metadata,
+                )
+                InsightCachingState.objects.filter(pk=caching_state.pk).update(
+                    refresh_attempt=0,
+                    last_refresh_queued_at=now(),
+                )
+            else:
+                logger.warn(
+                    "Failed to re-calculate insight cache",
+                    exception=exception,
+                    **metadata,
+                    refresh_attempt=caching_state.refresh_attempt,
+                )
+                CACHE_UPDATE_FAILED_COUNTER.labels(is_dashboard=dashboard is not None).inc()
 
-    if exception is None:
-        assert cache_key is not None
-        timestamp = now()
-        rows_updated = update_cached_state(
-            caching_state.team_id,
-            cache_key,
-            timestamp,
-            {"result": result, "type": cache_type, "last_refresh": timestamp} if result is not None else None,
-        )
-        CACHE_UPDATE_SUCCEEDED_COUNTER.labels(is_dashboard=dashboard is not None).inc()
-        CACHE_UPDATE_SHARED_GAUGE.inc(rows_updated)
-        logger.warn(
-            "Re-calculated insight cache",
-            rows_updated=rows_updated,
-            **metadata,
-        )
+                if caching_state.refresh_attempt < MAX_ATTEMPTS - 1:
+                    update_cache_task.apply_async(args=[caching_state_id], countdown=timedelta(minutes=10).total_seconds())
+
+                InsightCachingState.objects.filter(pk=caching_state.pk).update(
+                    refresh_attempt=caching_state.refresh_attempt + 1,
+                    last_refresh_queued_at=now(),
+                )
+        else:
+            CACHE_UPDATE_SKIPPED_COUNTER.inc()
     else:
-        logger.warn(
-            "Failed to re-calculate insight cache",
-            exception=exception,
-            **metadata,
-            refresh_attempt=caching_state.refresh_attempt,
-        )
-        CACHE_UPDATE_FAILED_COUNTER.labels(is_dashboard=dashboard is not None).inc()
-
-        if caching_state.refresh_attempt < MAX_ATTEMPTS:
-            update_cache_task.apply_async(args=[caching_state_id], countdown=timedelta(minutes=10).total_seconds())
-
-        InsightCachingState.objects.filter(pk=caching_state.pk).update(
-            refresh_attempt=caching_state.refresh_attempt + 1,
-            last_refresh_queued_at=now(),
-        )
+        CACHE_UPDATE_SKIPPED_COUNTER.inc()
 
 
 def update_cached_state(
@@ -130,7 +133,7 @@ def update_cached_state(
     # :TRICKY: We update _all_ states with same cache_key to avoid needless re-calculations and
     #   handle race conditions around cache_key changing.
     return InsightCachingState.objects.filter(team_id=team_id, cache_key=cache_key).update(
-        last_refresh=timestamp, refresh_attempt=0
+        last_refresh=timestamp
     )
 
 
