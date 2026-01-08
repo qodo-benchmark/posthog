@@ -311,7 +311,7 @@ impl StoreManager {
     // and topic/partition coordinates
     pub fn restore_imported_store(&self, topic: &str, partition: i32, path: &Path) -> Result<()> {
         let store_config = DeduplicationStoreConfig {
-            path: path.to_path_buf(),
+            path: self.store_config.path.clone(), // Use manager's base path instead of imported path
             max_capacity: self.store_config.max_capacity,
         };
         let restored = DeduplicationStore::new(store_config, topic.to_string(), partition)
