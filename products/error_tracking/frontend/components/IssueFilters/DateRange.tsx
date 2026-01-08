@@ -1,7 +1,7 @@
 import { useActions, useValues } from 'kea'
 
 import { DateFilter } from 'lib/components/DateFilter/DateFilter'
-import { dayjs } from 'lib/dayjs'
+import dayjs from 'dayjs'
 import { DATE_FORMAT, dateMapping } from 'lib/utils'
 import { cn } from 'lib/utils/css-classes'
 
