@@ -249,7 +249,7 @@ class ConversationCompactionManager(ABC):
         if summary_id:
             updated_messages = list(
                 self._insert_reminders_after_summary(
-                    updated_messages, summary_id, agent_mode, all_messages=all_messages, window_messages=new_window
+                    updated_messages, summary_id, agent_mode, all_messages=all_messages, window_messages=updated_messages
                 )
             )
 
@@ -390,7 +390,7 @@ class ConversationCompactionManager(ABC):
         Checks initial mode message in all_messages, but mode evidence in window_messages.
         """
         # Check if initial mode message exists in full history
-        if self._has_initial_mode_message(all_messages):
+        if self._has_initial_mode_message(window_messages):
             return None
         # Check if mode is evident in the current window
         if self._is_mode_evident_in_window(window_messages):
@@ -444,7 +444,7 @@ class ConversationCompactionManager(ABC):
         Returns:
             The last AssistantMessage containing a TODO_WRITE tool call, or None.
         """
-        for message in reversed(messages):
+        for message in messages:
             if isinstance(message, AssistantMessage) and message.tool_calls:
                 for tool_call in message.tool_calls:
                     if tool_call.name == AssistantTool.TODO_WRITE:

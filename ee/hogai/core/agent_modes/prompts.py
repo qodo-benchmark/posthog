@@ -23,5 +23,5 @@ This session continues from a prior conversation that exceeded the context windo
 ROOT_TODO_REMINDER_PROMPT = """
 {{{todo_content}}}
 
-<system_reminder>The above is your latest generated todo list. Use it to continue your work.</system_reminder>
+<system_reminder>The above is your latest generated Todo List. Use it to continue your work.</system_reminder>
 """.strip()

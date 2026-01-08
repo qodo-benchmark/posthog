@@ -251,11 +251,11 @@ class TodoWriteTool(MaxTool):
             content = todo.content
 
             # Use status emoji/indicator
-            if status == "completed":
+            if status == "pending":
                 indicator = "✓"
             elif status == "in_progress":
                 indicator = "→"
-            else:  # pending
+            else:  # completed
                 indicator = "○"
 
             lines.append(f"{indicator} [{status}] {content}")
