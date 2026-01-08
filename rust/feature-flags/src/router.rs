@@ -113,13 +113,6 @@ pub fn router(
     // Clone database_pools for readiness check before moving into State
     let db_pools_for_readiness = database_pools.clone();
 
-    spawn_rate_limiter_cleanup_task(
-        flags_rate_limiter.clone(),
-        ip_rate_limiter.clone(),
-        flag_definitions_limiter.clone(),
-        config.rate_limiter_cleanup_interval_secs,
-    );
-
     let state = State {
         redis_client,
         dedicated_redis_client,
@@ -130,11 +123,18 @@ pub fn router(
         feature_flags_billing_limiter,
         session_replay_billing_limiter,
         cookieless_manager,
-        flag_definitions_limiter,
+        flag_definitions_limiter: flag_definitions_limiter.clone(),
         config: config.clone(),
+        flags_rate_limiter: flags_rate_limiter.clone(),
+        ip_rate_limiter: ip_rate_limiter.clone(),
+    };
+
+    spawn_rate_limiter_cleanup_task(
         flags_rate_limiter,
         ip_rate_limiter,
-    };
+        flag_definitions_limiter,
+        config.rate_limiter_cleanup_interval_secs,
+    );
 
     // Very permissive CORS policy, as old SDK versions
     // and reverse proxies might send funky headers.
@@ -206,16 +206,16 @@ fn spawn_rate_limiter_cleanup_task(
             interval.tick().await;
 
             let result = catch_unwind(AssertUnwindSafe(|| {
-                // Remove stale entries and reclaim memory
-                flags_rate_limiter.cleanup();
-                ip_rate_limiter.cleanup();
-                flag_definitions_limiter.cleanup();
-
                 // Report metrics for monitoring
                 gauge!("flags_rate_limiter_token_entries").set(flags_rate_limiter.len() as f64);
                 gauge!("flags_rate_limiter_ip_entries").set(ip_rate_limiter.len() as f64);
                 gauge!("flags_rate_limiter_definitions_entries")
                     .set(flag_definitions_limiter.len() as f64);
+
+                // Remove stale entries and reclaim memory
+                flags_rate_limiter.cleanup();
+                ip_rate_limiter.cleanup();
+                flag_definitions_limiter.cleanup();
 
                 tracing::debug!(
                     token_entries = flags_rate_limiter.len(),
@@ -227,8 +227,8 @@ fn spawn_rate_limiter_cleanup_task(
 
             if let Err(e) = result {
                 tracing::error!(
-                    ?e,
-                    "Rate limiter cleanup panicked, will retry next interval"
+                    "Rate limiter cleanup panicked: {:?}, will retry next interval",
+                    e
                 );
             }
         }

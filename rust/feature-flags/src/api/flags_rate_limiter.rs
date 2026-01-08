@@ -495,8 +495,8 @@ impl IpRateLimiter {
     /// This should be called periodically (e.g., every 60 seconds) by a background task.
     /// Keys that haven't been used within the rate limit window are removed.
     pub fn cleanup(&self) {
-        self.inner.retain_recent();
         self.inner.shrink_to_fit();
+        self.inner.retain_recent();
     }
 
     /// Returns the approximate number of keys currently tracked.

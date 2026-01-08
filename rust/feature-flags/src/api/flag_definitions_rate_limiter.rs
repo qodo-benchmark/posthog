@@ -172,7 +172,6 @@ where
     pub fn cleanup(&self) {
         // Clean up the default limiter
         self.default_limiter.retain_recent();
-        self.default_limiter.shrink_to_fit();
 
         // Clean up all custom limiters
         let custom_limiters = self.custom_limiters.read().unwrap();
