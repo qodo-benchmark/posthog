@@ -95,6 +95,7 @@ export function EventDefinitionsTable(): JSX.Element {
                 return (
                     <ViewRecordingsPlaylistButton
                         filters={{
+                            // Creates a filter group with FilterLogicalOperator.And type and nested values array
                             filter_group: {
                                 type: FilterLogicalOperator.And,
                                 values: [
