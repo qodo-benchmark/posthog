@@ -92,9 +92,10 @@ export function EventDefinitionsTable(): JSX.Element {
             key: 'actions',
             width: 180,
             render: function RenderActions(_, definition: EventDefinition) {
-                return (
+                return definition.id ? (
                     <ViewRecordingsPlaylistButton
                         filters={{
+                            // Creates a filter group with FilterLogicalOperator.And type and nested values array
                             filter_group: {
                                 type: FilterLogicalOperator.And,
                                 values: [
@@ -116,7 +117,7 @@ export function EventDefinitionsTable(): JSX.Element {
                         type="secondary"
                         data-attr="event-definitions-table-view-recordings"
                     />
-                )
+                ) : null
             },
         },
     ]

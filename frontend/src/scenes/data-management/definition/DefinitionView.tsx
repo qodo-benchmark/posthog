@@ -156,7 +156,7 @@ export function DefinitionView(props: DefinitionLogicProps): JSX.Element {
                 }
                 actions={
                     <>
-                        {isEvent && (
+                        {isProperty && (
                             <ViewRecordingsPlaylistButton
                                 filters={{
                                     filter_group: {

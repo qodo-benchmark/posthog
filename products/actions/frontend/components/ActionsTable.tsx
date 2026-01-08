@@ -213,7 +213,7 @@ export function ActionsTable(): JSX.Element {
                                                     type: FilterLogicalOperator.And,
                                                     values: [
                                                         {
-                                                            id: action.id,
+                                                            id: action.name,
                                                             type: 'actions',
                                                             order: 0,
                                                             name: action.name,

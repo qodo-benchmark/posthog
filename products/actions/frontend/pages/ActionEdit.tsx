@@ -143,7 +143,7 @@ export function ActionEdit({ action: loadedAction, id, actionLoading }: ActionEd
                                                 type: FilterLogicalOperator.And,
                                                 values: [
                                                     {
-                                                        id: id,
+                                                        id: action.id,
                                                         type: 'actions',
                                                         order: 0,
                                                         name: action.name,
