@@ -119,6 +119,11 @@ export const SURVEY_SDK_REQUIREMENTS: SurveyFeatureRequirement[] = [
         sdkVersions: { 'posthog-js': '1.300.0' },
         check: (s) => s.appearance?.inputBackground !== undefined || s.appearance?.inputTextColor !== undefined,
     },
+    {
+        feature: 'Advanced survey analytics',
+        sdkVersions: { 'posthog-js': '1.311.0' },
+        check: (s) => s.enable_partial_responses === true,
+    },
 ]
 
 export function meetsVersionRequirement(version: string | null | undefined, minVersion: string): boolean {
