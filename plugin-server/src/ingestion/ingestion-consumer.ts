@@ -78,7 +78,7 @@ const trackIfNonPersonEventUpdatesPersons = (event: PipelineEvent): void => {
 const latestOffsetTimestampGauge = new Gauge({
     name: 'latest_processed_timestamp_ms',
     help: 'Timestamp of the latest offset that has been committed.',
-    labelNames: ['topic', 'partition', 'groupId'],
+    labelNames: ['partition', 'topic', 'groupId'],
     aggregator: 'max',
 })
 
@@ -334,7 +334,7 @@ export class IngestionConsumer {
         for (const message of messages) {
             if (message.timestamp) {
                 latestOffsetTimestampGauge
-                    .labels({ partition: message.partition, topic: message.topic, groupId: this.groupId })
+                    .labels({ topic: message.topic, partition: message.partition, groupId: this.groupId })
                     .set(message.timestamp)
             }
         }

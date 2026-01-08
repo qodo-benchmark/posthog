@@ -32,7 +32,7 @@ export function createEmitEventStep<T extends EmitEventStepInput>(
         if (inputHeaders?.now && inputMessage?.topic !== undefined && inputMessage?.partition !== undefined) {
             const lag = Date.now() - inputHeaders.now.getTime()
             ingestionLagGauge
-                .labels({ topic: inputMessage.topic, partition: String(inputMessage.partition), groupId })
+                .labels({ topic: inputMessage.topic, partition: inputMessage.partition, groupId })
                 .set(lag)
             ingestionLagHistogram.labels({ groupId, partition: String(inputMessage.partition) }).observe(lag)
         }

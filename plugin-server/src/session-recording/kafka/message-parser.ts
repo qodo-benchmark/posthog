@@ -87,7 +87,7 @@ export class KafkaMessageParser {
                 // https://nodejs.org/api/zlib.html#zlibgunzipbuffer-options-callback
                 messageUnzipped = await decompressWithGzip(message.value as any)
             }
-        } catch (error) {
+        } catch (error: any) {
             return dropMessage('invalid_gzip_data', { error })
         }
 

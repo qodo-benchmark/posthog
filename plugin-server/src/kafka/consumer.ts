@@ -47,7 +47,7 @@ const kafkaConsumerAssignment = new Gauge({
     labelNames: ['topic_name', 'partition_id', 'pod', 'group_id'],
 })
 
-const kafkaHeaderStatusCounter = new Counter({
+const kafkaHeaderStatusCounter = new Gauge({
     name: 'kafka_header_status_total',
     help: 'Count of events by header name and presence status',
     labelNames: ['header', 'status'],
