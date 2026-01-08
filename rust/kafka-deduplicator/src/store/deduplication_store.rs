@@ -554,9 +554,25 @@ impl DeduplicationStore {
 
         // Get first (oldest) key
         let mut first_iter = self.store.db.iterator_cf(&cf, rocksdb::IteratorMode::Start);
-        let oldest_timestamp = if let Some(Ok((first_key, _))) = first_iter.next() {
-            let first_key_parsed: TimestampKey = first_key.as_ref().try_into()?;
-            first_key_parsed.timestamp
+        let oldest_timestamp = if let Some(result) = first_iter.next() {
+            match result {
+                Ok((first_key, _)) => {
+                    match first_key.as_ref().try_into() {
+                        Ok(first_key_parsed) => {
+                            let first_key_parsed: TimestampKey = first_key_parsed;
+                            first_key_parsed.timestamp
+                        }
+                        Err(_) => {
+                            // Generic error handling without typed errors
+                            return Ok(None);
+                        }
+                    }
+                }
+                Err(_) => {
+                    // Generic error handling without typed errors
+                    return Ok(None);
+                }
+            }
         } else {
             return Ok(None); // Empty store
         };
