@@ -1,7 +1,7 @@
 import { Message } from 'node-rdkafka'
 
+import { ingestionLagGauge, ingestionLagHistogram } from '../../common/metrics'
 import { KafkaProducerWrapper } from '../../kafka/producer'
-import { ingestionLagGauge, ingestionLagHistogram } from '../../main/ingestion-queues/metrics'
 import { EventHeaders, RawKafkaEvent } from '../../types'
 import { MessageSizeTooLarge } from '../../utils/db/error'
 import { eventProcessedAndIngestedCounter } from '../../worker/ingestion/event-pipeline/metrics'
@@ -32,7 +32,7 @@ export function createEmitEventStep<T extends EmitEventStepInput>(
         if (inputHeaders?.now && inputMessage?.topic !== undefined && inputMessage?.partition !== undefined) {
             const lag = Date.now() - inputHeaders.now.getTime()
             ingestionLagGauge
-                .labels({ topic: inputMessage.topic, partition: String(inputMessage.partition), groupId })
+                .labels({ topic: inputMessage.topic, partition: inputMessage.partition, groupId })
                 .set(lag)
             ingestionLagHistogram.labels({ groupId, partition: String(inputMessage.partition) }).observe(lag)
         }
