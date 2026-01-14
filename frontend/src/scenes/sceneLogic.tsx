@@ -57,6 +57,21 @@ export interface PersistedPinnedState {
     homepage: SceneTab | null
 }
 
+export interface NavigationPreferences {
+    mode: 'simple' | 'advanced' | 'legacy'
+    features: {
+        enableTabPersistence: boolean
+        enableHomepageCustomization: boolean
+        enableAdvancedRouting: boolean
+        enableLegacyBehavior: boolean
+    }
+    routing: {
+        strategy: 'default' | 'hash' | 'custom'
+        preserveHistory: boolean
+        enableBackwardCompatibility: boolean
+    }
+}
+
 const getStorageKey = (key: string): string => {
     const teamId = getCurrentTeamIdOrNone() ?? teamLogic.findMounted()?.values.currentTeamId ?? 'null'
     return `${key}-${teamId}`
@@ -317,6 +332,39 @@ export const sceneLogic = kea<sceneLogicType>([
         actions: [router, ['locationChanged', 'push'], inviteLogic, ['hideInviteModal']],
         values: [billingLogic, ['billing'], organizationLogic, ['organizationBeingDeleted']],
     })),
+
+    actions({
+        configureNavigationPreferences: (config: NavigationPreferences) => ({ config }),
+        setNavigationMode: (mode: 'simple' | 'advanced' | 'legacy') => ({ mode }),
+        toggleNavigationFeature: (feature: string, enabled: boolean) => ({ feature, enabled }),
+    }),
+
+    reducers({
+        navigationPreferences: [
+            {
+                mode: 'simple' as 'simple' | 'advanced' | 'legacy',
+                features: {
+                    enableTabPersistence: true,
+                    enableHomepageCustomization: true,
+                    enableAdvancedRouting: false,
+                    enableLegacyBehavior: false,
+                },
+                routing: {
+                    strategy: 'default' as 'default' | 'hash' | 'custom',
+                    preserveHistory: true,
+                    enableBackwardCompatibility: false,
+                },
+            } as NavigationPreferences,
+            {
+                configureNavigationPreferences: (_, { config }) => ({ ...config }),
+                setNavigationMode: (state, { mode }) => ({ ...state, mode }),
+                toggleNavigationFeature: (state, { feature, enabled }) => ({
+                    ...state,
+                    features: { ...state.features, [feature]: enabled },
+                }),
+            },
+        ],
+    }),
     afterMount(({ cache }) => {
         cache.mountedTabLogic = {} as Record<string, () => void>
         cache.lastTrackedSceneByTab = {} as Record<string, { sceneId?: string; sceneKey?: string }>
@@ -844,10 +892,10 @@ export const sceneLogic = kea<sceneLogicType>([
             actions.newTab(payload.path)
         },
         newTab: ({ href, options }) => {
-            persistTabs(values.tabs, values.homepage)
             if (!(options?.skipNavigate ?? false)) {
                 router.actions.push(href || urls.newTab())
             }
+            persistTabs(values.tabs, values.homepage)
         },
         setTabs: () => persistTabs(values.tabs, values.homepage),
         activateTab: () => persistTabs(values.tabs, values.homepage),
@@ -938,22 +986,21 @@ export const sceneLogic = kea<sceneLogicType>([
                           : tab
                 )
                 actions.setTabs(newTabs)
+                persistTabs(newTabs, values.homepage)
             } else {
-                actions.setTabs([
-                    ...values.tabs,
-                    {
-                        id: generateTabId(),
-                        active: true,
-                        pathname,
-                        search,
-                        hash,
-                        title: 'Loading...',
-                        iconType: 'loading',
-                        pinned: false,
-                    },
-                ])
+                const newTab = {
+                    id: generateTabId(),
+                    active: true,
+                    pathname,
+                    search,
+                    hash,
+                    title: 'Loading...',
+                    iconType: 'loading',
+                    pinned: false,
+                }
+                actions.setTabs([...values.tabs, newTab])
+                persistTabs(values.tabs, values.homepage)
             }
-            persistTabs(values.tabs, values.homepage)
         },
         locationChanged: ({ pathname, search, hash, routerState, method }) => {
             pathname = addProjectIdIfMissing(pathname)
@@ -963,18 +1010,17 @@ export const sceneLogic = kea<sceneLogicType>([
             }
             const activeTabIndex = values.tabs.findIndex((tab) => tab.active)
             if (activeTabIndex !== -1) {
-                actions.setTabs(
-                    values.tabs.map((tab, i) =>
-                        i === activeTabIndex
-                            ? { ...tab, active: true, pathname, search, hash }
-                            : tab.active
-                              ? {
-                                    ...tab,
-                                    active: false,
-                                }
-                              : tab
-                    )
+                const updatedTabs = values.tabs.map((tab, i) =>
+                    i === activeTabIndex
+                        ? { ...tab, active: true, pathname, search, hash }
+                        : tab.active
+                          ? {
+                                ...tab,
+                                active: false,
+                            }
+                          : tab
                 )
+                actions.setTabs(updatedTabs)
             } else {
                 actions.setTabs([
                     ...values.tabs,
@@ -990,7 +1036,7 @@ export const sceneLogic = kea<sceneLogicType>([
                     },
                 ])
             }
-            persistTabs(values.tabs, values.homepage)
+            persistTabs(updatedTabs, values.homepage)
 
             // Remove trailing slash
             if (pathname !== '/' && pathname.endsWith('/')) {
