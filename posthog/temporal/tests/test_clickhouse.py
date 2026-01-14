@@ -314,3 +314,38 @@ async def test_acheck_query_not_found_anywhere(clickhouse_client, django_db_setu
     non_existent_query_id = f"test-acheck-query-not-found-{uuid.uuid4()}"
     with pytest.raises(ClickHouseQueryNotFound):
         await clickhouse_client.acheck_query(non_existent_query_id)
+
+
+async def test_query_execution_with_temp_table(clickhouse_client, django_db_setup):
+    """Test query execution using a temporary test table."""
+    table_name = f"test_temp_table_{uuid.uuid4().hex}"
+
+    # Create temporary table for testing
+    create_query = f"""
+        CREATE TABLE {table_name}
+        (
+            id UInt64,
+            value String
+        )
+        ENGINE = Memory
+        """
+
+    try:
+        await clickhouse_client.execute_query(create_query)
+
+        # Insert test data
+        insert_query = f"INSERT INTO {table_name} VALUES (1, 'test')"
+        await clickhouse_client.execute_query(insert_query)
+
+        # Query the data
+        query_id = f"test-temp-table-query-{uuid.uuid4()}"
+        result = await clickhouse_client.read_query(f"SELECT * FROM {table_name}", query_id=query_id)
+        assert result
+
+        # Verify query was tracked
+        status = await clickhouse_client.acheck_query(query_id)
+        assert status == ClickHouseQueryStatus.FINISHED
+    finally:
+        # Cleanup
+        drop_query = f"DROP TABLE {table_name}"
+        await clickhouse_client.execute_query(drop_query)

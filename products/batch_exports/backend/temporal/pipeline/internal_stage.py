@@ -564,10 +564,10 @@ async def _wait_for_query_completion(client: ClickHouseClient, query_id: str) ->
     )
 
     try:
-        status = await check_query(query_id, raise_on_error=True)
+        status = await check_query(query_id, raise_on_error=False)
         while status == ClickHouseQueryStatus.RUNNING:
             await asyncio.sleep(10)
-            status = await check_query(query_id, raise_on_error=True)
+            status = await check_query(query_id, raise_on_error=False)
     except (ClickHouseQueryNotFound, ClickHouseCheckQueryStatusError):
         logger.exception("Wait for query failed", num_attempts=num_attempts)
         try:

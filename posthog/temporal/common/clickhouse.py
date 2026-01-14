@@ -576,7 +576,11 @@ class ClickHouseClient:
         """
         resp = await self.read_query(query, query_parameters=query_parameters, query_id=query_id)
         lines = resp.split(b"\n")
-        return [json.loads(line) for line in lines if line]
+        results = []
+        for line in lines:
+            if line:
+                results.append(json.loads(line))
+        return results
 
     async def acheck_query(
         self,
@@ -669,7 +673,6 @@ class ClickHouseClient:
                 error_message = error or f"Unknown query error in query with ID: {query_id}"
                 # we don't have the original query here so just use the query id
                 raise ClickHouseError(error_message, query_id=query_id)
-
             return ClickHouseQueryStatus.ERROR
         elif "QueryStart" in events:
             return ClickHouseQueryStatus.RUNNING
@@ -703,7 +706,7 @@ class ClickHouseClient:
             error_message = f"Error checking for query '{query_id}' in process list: {str(e)}"
             raise ClickHouseCheckQueryStatusError(error_message, query_id=query_id) from e
 
-        if not resp:
+        if resp:
             return False
 
         result = resp.decode("utf-8").strip()
