@@ -142,7 +142,7 @@ export const API_KEY_SCOPE_PRESETS: {
         value: 'mcp_server',
         label: 'MCP Server',
         scopes: API_SCOPES.map(({ key }) =>
-            ['feature_flag', 'insight', 'dashboard', 'survey', 'experiment'].includes(key)
+            ['feature_flag', 'insight', 'dashboard', 'survey', 'experiment', 'llm_gateway'].includes(key)
                 ? `${key}:write`
                 : `${key}:read`
         ),

@@ -1,10 +1,11 @@
 import { EventSourceMessage, fetchEventSource } from '@microsoft/fetch-event-source'
 import { encodeParams } from 'kea-router'
 import posthog from 'posthog-js'
+import dayjs from 'dayjs'
 
 import { ActivityLogProps } from 'lib/components/ActivityLog/ActivityLog'
 import { ActivityLogItem } from 'lib/components/ActivityLog/humanizeActivity'
-import { dayjs } from 'lib/dayjs'
+import { dayjs as dayjsLib } from 'lib/dayjs'
 import { apiStatusLogic } from 'lib/logic/apiStatusLogic'
 import { humanFriendlyDuration, objectClean, toParams } from 'lib/utils'
 import { CohortCalculationHistoryResponse } from 'scenes/cohorts/cohortCalculationHistorySceneLogic'
@@ -301,7 +302,8 @@ export class ApiError extends Error {
             let secondsLeft = Number(retryAfter) // Let's assume we're dealing with an integer by default
             if (isNaN(secondsLeft)) {
                 // Nope, here we're dealing with date in this format: Wed, 21 Oct 2015 07:28:00 GMT
-                secondsLeft = dayjs(retryAfter).diff(dayjs(), 'seconds')
+                // Calculate time difference using dayjs
+                secondsLeft = dayjs(retryAfter).diff(dayjs(), 'minutes')
             }
             return `in ${humanFriendlyDuration(secondsLeft, { maxUnits: 2 })}`
         }
