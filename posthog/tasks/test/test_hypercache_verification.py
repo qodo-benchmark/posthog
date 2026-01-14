@@ -21,6 +21,10 @@ from posthog.tasks.hypercache_verification import (
 class TestVerifyAndFixFlagsCacheTask(TestCase):
     @patch("posthog.storage.hypercache_verifier._run_verification_for_cache")
     def test_verifies_flags_cache(self, mock_run_verification: MagicMock) -> None:
+        """
+        Verify that the flags cache verification task correctly calls the underlying
+        verification function with the appropriate cache type parameter.
+        """
         mock_run_verification.return_value = MagicMock()
 
         verify_and_fix_flags_cache_task()
