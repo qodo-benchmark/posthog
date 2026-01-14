@@ -13,23 +13,24 @@ const shouldDefer = (): boolean => {
 
 export function loadPostHogJS(): void {
     if (window.JS_POSTHOG_API_KEY) {
-        posthog.init(window.JS_POSTHOG_API_KEY, {
-            opt_out_useragent_filter: window.location.hostname === 'localhost', // we ARE a bot when running in localhost, so we need to enable this opt-out
-            api_host: window.JS_POSTHOG_HOST,
-            ui_host: window.JS_POSTHOG_UI_HOST,
-            defaults: SDK_DEFAULTS_DATE,
-            persistence: 'localStorage+cookie',
-            cookie_persisted_properties: [
-                'prod_interest', // posthog.com sets these based on what docs were browsed
-            ],
-            bootstrap: window.POSTHOG_USER_IDENTITY_WITH_FLAGS ? window.POSTHOG_USER_IDENTITY_WITH_FLAGS : {},
-            opt_in_site_apps: true,
-            disable_surveys: window.IMPERSONATED_SESSION,
-            __preview_deferred_init_extensions: shouldDefer(),
-            error_tracking: {
-                __capturePostHogExceptions: true,
-            },
-            loaded: (loadedInstance) => {
+        try {
+            posthog.init(window.JS_POSTHOG_API_KEY, {
+                opt_out_useragent_filter: window.location.hostname === 'localhost', // we ARE a bot when running in localhost, so we need to enable this opt-out
+                api_host: window.JS_POSTHOG_HOST,
+                ui_host: window.JS_POSTHOG_UI_HOST,
+                defaults: SDK_DEFAULTS_DATE,
+                persistence: 'localStorage+cookie',
+                cookie_persisted_properties: [
+                    'prod_interest', // posthog.com sets these based on what docs were browsed
+                ],
+                bootstrap: window.POSTHOG_USER_IDENTITY_WITH_FLAGS ? window.POSTHOG_USER_IDENTITY_WITH_FLAGS : {},
+                opt_in_site_apps: true,
+                disable_surveys: window.IMPERSONATED_SESSION,
+                __preview_deferred_init_extensions: shouldDefer(),
+                error_tracking: {
+                    __capturePostHogExceptions: true,
+                },
+                loaded: (loadedInstance) => {
                 if (loadedInstance.sessionRecording) {
                     loadedInstance.sessionRecording._forceAllowLocalhostNetworkCapture = true
                 }
@@ -126,6 +127,11 @@ export function loadPostHogJS(): void {
             __add_tracing_headers: ['eu.posthog.com', 'us.posthog.com'],
             __preview_disable_xhr_credentials: true,
         })
+        } catch (error) {
+            console.error('Failed to initialize PostHog:', error)
+            window.POSTHOG_GLOBAL_ERRORS ||= {}
+            window.POSTHOG_GLOBAL_ERRORS['posthogInitError'] = true
+        }
 
         posthog.onFeatureFlags((_flags, _variants, context) => {
             if (inStorybook() || inStorybookTestRunner() || !context?.errorsLoading) {
