@@ -1,12 +1,14 @@
 import uuid
 import asyncio
 import datetime as dt
+import contextlib
 
 import pytest
 from unittest.mock import MagicMock, patch
 
 from posthog.clickhouse.query_tagging import QueryTags
 from posthog.temporal.common.clickhouse import (
+    ClickHouseCheckQueryStatusError,
     ClickHouseClient,
     ClickHouseError,
     ClickHouseMemoryLimitExceededError,
@@ -265,6 +267,36 @@ async def test_acheck_query_in_query_log_not_found(clickhouse_client, django_db_
         await clickhouse_client.acheck_query_in_query_log(non_existent_query_id)
 
 
+async def test_acheck_query_in_query_log_error(clickhouse_client, django_db_setup):
+    """Test that acheck_query_in_query_log raises ClickHouseCheckQueryStatusError for errors."""
+    # Simulate an exception from the ClickHouse client
+    # (this is an example of a response we've seen in production, where a 200 is returned but it is actually an error)
+    # because we use Format JSONEachRow we get the exception returned inside a JSON object
+    mock_response = MagicMock()
+    mock_response.status = 200
+
+    async def mock_read():
+        return b'{"exception": "Code: 202. DB::Exception: Received from dummy-ch-node.internal. DB::Exception: Too many simultaneous queries for all users. Current: 10, maximum: 10. (TOO_MANY_SIMULTANEOUS_QUERIES) (version x.x.x.x (official build))"}'
+
+    mock_response.content.read = mock_read
+
+    @contextlib.asynccontextmanager
+    async def mock_get(*args, **kwargs):
+        yield mock_response
+
+    mock_session = MagicMock()
+    mock_session.get = mock_get
+
+    with patch.object(
+        clickhouse_client,
+        "session",
+        mock_session,
+    ):
+        query_id = f"test-error-query-{uuid.uuid4()}"
+        with pytest.raises(ClickHouseCheckQueryStatusError):
+            await clickhouse_client.acheck_query_in_query_log(query_id)
+
+
 async def test_acheck_query_found(clickhouse_client, django_db_setup):
     query_id = f"test-acheck-query-{uuid.uuid4()}"
     await clickhouse_client.execute_query("SELECT 1", query_id=query_id)
@@ -282,3 +314,38 @@ async def test_acheck_query_not_found_anywhere(clickhouse_client, django_db_setu
     non_existent_query_id = f"test-acheck-query-not-found-{uuid.uuid4()}"
     with pytest.raises(ClickHouseQueryNotFound):
         await clickhouse_client.acheck_query(non_existent_query_id)
+
+
+async def test_query_execution_with_temp_table(clickhouse_client, django_db_setup):
+    """Test query execution using a temporary test table."""
+    table_name = f"test_temp_table_{uuid.uuid4().hex}"
+
+    # Create temporary table for testing
+    create_query = f"""
+        CREATE TABLE {table_name}
+        (
+            id UInt64,
+            value String
+        )
+        ENGINE = Memory
+        """
+
+    try:
+        await clickhouse_client.execute_query(create_query)
+
+        # Insert test data
+        insert_query = f"INSERT INTO {table_name} VALUES (1, 'test')"
+        await clickhouse_client.execute_query(insert_query)
+
+        # Query the data
+        query_id = f"test-temp-table-query-{uuid.uuid4()}"
+        result = await clickhouse_client.read_query(f"SELECT * FROM {table_name}", query_id=query_id)
+        assert result
+
+        # Verify query was tracked
+        status = await clickhouse_client.acheck_query(query_id)
+        assert status == ClickHouseQueryStatus.FINISHED
+    finally:
+        # Cleanup
+        drop_query = f"DROP TABLE {table_name}"
+        await clickhouse_client.execute_query(drop_query)
