@@ -154,6 +154,7 @@ pub async fn fetch_and_filter(
 
     // Record cache source in canonical log for observability
     with_canonical_log(|log| log.flags_cache_source = Some(flag_result.cache_source.as_log_str()));
+    with_canonical_log(|log| log.team_cache_source = Some(flag_result.cache_source.as_log_str()));
 
     // First filter by survey flags if requested
     let flags_after_survey_filter = filter_survey_flags(

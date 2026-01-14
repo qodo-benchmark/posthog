@@ -123,14 +123,12 @@ async fn fetch_team_by_token(state: &AppState, token: &str) -> Result<Team, Flag
 
     let team = Team::from_hypercache_value(data)?;
 
-    let source_name = match source {
-        CacheSource::Redis => "Redis",
-        CacheSource::S3 => "S3",
-        CacheSource::Fallback => "Fallback",
-    };
+    // Check rate limit inline during data fetch
+    state.flag_definitions_limiter.check_rate_limit(team.id)?;
+
     info!(
         team_id = team.id,
-        source = source_name,
+        source = source.as_log_str(),
         "Fetched team metadata"
     );
 
@@ -152,18 +150,13 @@ async fn get_from_cache(
     // Use the pre-initialized HyperCacheReader for flags with cohorts
     // This avoids per-request AWS SDK initialization overhead
     let (data, source) = state
-        .flags_with_cohorts_hypercache_reader
+        .flags_hypercache_reader
         .get_with_source(&team_key)
         .await?;
 
-    let source_name = match source {
-        CacheSource::Redis => "Redis",
-        CacheSource::S3 => "S3",
-        CacheSource::Fallback => "Fallback",
-    };
     info!(
         team_id = team.id,
-        source = source_name,
+        source = source.as_log_str(),
         "Cache hit for flag definitions (with cohorts)"
     );
 
