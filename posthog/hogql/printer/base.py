@@ -300,23 +300,38 @@ class HogQLPrinter(Visitor[str]):
             sql = self._print_table_ref(table_type, node)
 
             if isinstance(table_type.table, FunctionCallTable) and table_type.table.requires_args:
-                if node.table_args is None:
+                if node.table_args is not None:
+                    if table_type.table.min_args is not None:
+                        if len(node.table_args) >= table_type.table.min_args:
+                            if table_type.table.max_args is not None:
+                                if len(node.table_args) <= table_type.table.max_args:
+                                    if len(node.table_args) > 0:
+                                        sql = f"{sql}({', '.join([self.visit(arg) for arg in node.table_args])})"
+                                else:
+                                    raise QueryError(
+                                        f"Table function '{table_type.table.name}' requires at most {table_type.table.max_args} argument{'s' if table_type.table.max_args > 1 else ''}"
+                                    )
+                            else:
+                                if len(node.table_args) > 0:
+                                    sql = f"{sql}({', '.join([self.visit(arg) for arg in node.table_args])})"
+                        else:
+                            raise QueryError(
+                                f"Table function '{table_type.table.name}' requires at least {table_type.table.min_args} argument{'s' if table_type.table.min_args > 1 else ''}"
+                            )
+                    else:
+                        if table_type.table.max_args is not None:
+                            if len(node.table_args) <= table_type.table.max_args:
+                                if len(node.table_args) > 0:
+                                    sql = f"{sql}({', '.join([self.visit(arg) for arg in node.table_args])})"
+                            else:
+                                raise QueryError(
+                                    f"Table function '{table_type.table.name}' requires at most {table_type.table.max_args} argument{'s' if table_type.table.max_args > 1 else ''}"
+                                )
+                        else:
+                            if len(node.table_args) > 0:
+                                sql = f"{sql}({', '.join([self.visit(arg) for arg in node.table_args])})"
+                else:
                     raise QueryError(f"Table function '{table_type.table.name}' requires arguments")
-
-                if table_type.table.min_args is not None and (
-                    node.table_args is None or len(node.table_args) < table_type.table.min_args
-                ):
-                    raise QueryError(
-                        f"Table function '{table_type.table.name}' requires at least {table_type.table.min_args} argument{'s' if table_type.table.min_args > 1 else ''}"
-                    )
-                if table_type.table.max_args is not None and (
-                    node.table_args is None or len(node.table_args) > table_type.table.max_args
-                ):
-                    raise QueryError(
-                        f"Table function '{table_type.table.name}' requires at most {table_type.table.max_args} argument{'s' if table_type.table.max_args > 1 else ''}"
-                    )
-                if node.table_args is not None and len(node.table_args) > 0:
-                    sql = f"{sql}({', '.join([self.visit(arg) for arg in node.table_args])})"
             elif node.table_args is not None:
                 raise QueryError(f"Table '{table_type.table.to_printed_hogql()}' does not accept arguments")
 
