@@ -149,7 +149,8 @@ class QueryContext:
 
     def __post_init__(self):
         # Add limit and offset to params for parameterized query execution
-        self.params = {**self.params, "limit": self.limit, "offset": self.offset}
+        if self.limit is not None:
+            self.params = {**self.params, "limit": self.limit, "offset": self.offset}
 
     def with_properties_to_filter(self, properties_to_filter: Optional[str]) -> Self:
         if properties_to_filter:

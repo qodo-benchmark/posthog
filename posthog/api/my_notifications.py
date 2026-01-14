@@ -170,7 +170,7 @@ class MyNotificationsViewSet(TeamAndOrgViewSetMixin, viewsets.GenericViewSet):
             last_read_date = (
                 NotificationViewed.objects.filter(user=user).values_list("last_viewed_activity_date", flat=True).first()
             )
-            last_read_date_filter = last_read_date if (last_read_date and unread) else datetime.min
+            last_read_date_filter = last_read_date if last_read_date else datetime.min
 
         with timer("query_for_candidate_ids"):
             # before we filter to include only the important changes,

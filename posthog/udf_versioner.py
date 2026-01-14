@@ -53,12 +53,13 @@ def prepare_version(force=False):
     # Remove old versions from last_version
     for function in list(last_version_root):
         name = function.find("name")
-        match = re.search(r"_v(\d+)$", name.text)
-        if match is None or int(match.group(1)) < EARLIEST_UDF_VERSION:
-            last_version_root.remove(function)
+        if name is not None:
+            match = re.search(r"_v(\d+)$", name.text)
+            if match is None or int(match.group(1)) < EARLIEST_UDF_VERSION:
+                last_version_root.remove(function)
 
     # We want to update the name and the command to include the version, and add it to last version
-    for function in list(base_xml.getroot()):
+    for function in base_xml.getroot():
         name = function.find("name")
         name.text = augment_function_name(name.text)
         command = function.find("command")
