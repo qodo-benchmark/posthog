@@ -90,8 +90,8 @@ async def handle_llm_request(
             product=product,
         )
 
-    CONCURRENT_REQUESTS.labels(provider=provider_config.name, model=model).inc()
     try:
+        CONCURRENT_REQUESTS.labels(provider=provider_config.name, model=model).inc()
         return await _handle_non_streaming_request(
             request_data=request_data,
             user=user,
@@ -155,13 +155,15 @@ async def _handle_streaming_request(
             async for chunk in format_sse_stream(response):
                 if not first_chunk_received:
                     first_chunk_received = True
-                    time_to_first = time.monotonic() - provider_start
-                    PROVIDER_LATENCY.labels(provider=provider_config.name, model=model).observe(time_to_first)
-                    TIME_TO_FIRST_CHUNK.labels(provider=provider_config.name, model=model).observe(time_to_first)
+                    ttfc = time.monotonic() - provider_start
+                    TIME_TO_FIRST_CHUNK.labels(provider=provider_config.name, model=model).observe(ttfc)
+                    PROVIDER_LATENCY.labels(provider=provider_config.name, model=model).observe(ttfc)
                 yield chunk
 
         except asyncio.CancelledError:
             STREAMING_CLIENT_DISCONNECT.labels(provider=provider_config.name, model=model).inc()
+            ACTIVE_STREAMS.labels(provider=provider_config.name, model=model).dec()
+            CONCURRENT_REQUESTS.labels(provider=provider_config.name, model=model).dec()
             raise
         except TimeoutError:
             status_code = "504"
@@ -176,7 +178,12 @@ async def _handle_streaming_request(
             raise
         finally:
             ACTIVE_STREAMS.labels(provider=provider_config.name, model=model).dec()
-            CONCURRENT_REQUESTS.labels(provider=provider_config.name, model=model).dec()
+            CONCURRENT_REQUESTS.labels(provider_config.name, model=model).dec()
+            REQUEST_LATENCY.labels(
+                endpoint=provider_config.endpoint_name,
+                provider=provider_config.name,
+                streaming="true",
+            ).observe(time.monotonic() - start_time)
             REQUEST_COUNT.labels(
                 endpoint=provider_config.endpoint_name,
                 provider=provider_config.name,
@@ -184,11 +191,6 @@ async def _handle_streaming_request(
                 status_code=status_code,
                 auth_method=user.auth_method,
             ).inc()
-            REQUEST_LATENCY.labels(
-                endpoint=provider_config.endpoint_name,
-                provider=provider_config.name,
-                streaming="true",
-            ).observe(time.monotonic() - start_time)
 
             try:
                 analytics = get_analytics_service()
