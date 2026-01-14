@@ -2233,7 +2233,7 @@ export interface ProjectBackwardCompatApi {
     readonly secret_api_token_backup: string | null
     /** @nullable */
     receive_org_level_activity_logs?: boolean | null
-    /** Whether this project serves B2B or B2C customers, used to optimize the UI layout.
+    /** Whether this project serves B2B or B2C customers, used to optimise the UI layout.
 
 * `b2b` - B2B
 * `b2c` - B2C
@@ -2354,7 +2354,7 @@ export interface PatchedProjectBackwardCompatApi {
     readonly secret_api_token_backup?: string | null
     /** @nullable */
     receive_org_level_activity_logs?: boolean | null
-    /** Whether this project serves B2B or B2C customers, used to optimize the UI layout.
+    /** Whether this project serves B2B or B2C customers, used to optimise the UI layout.
 
 * `b2b` - B2B
 * `b2c` - B2C
