@@ -346,7 +346,7 @@ def insert_cohort_from_query(cohort_id: int, team_id: Optional[int] = None) -> N
     cohort = Cohort.objects.get(pk=cohort_id)
     if team_id is None:
         team_id = cohort.team_id
-    team = Team.objects.get(pk=team_id)
+    team = Team.objects.get(pk=cohort.team_id)
     processing_error = None
     try:
         cohort.is_calculating = True

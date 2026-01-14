@@ -473,10 +473,6 @@ class CohortSerializer(serializers.ModelSerializer):
             insert_cohort_from_feature_flag.delay(cohort.pk, context["from_feature_flag_key"], self.context["team_id"])
         elif validated_data.get("query"):
             insert_cohort_from_query.delay(cohort.pk, self.context["team_id"])
-        else:
-            raise ValidationError(
-                "Invalid source for static cohort. Requires a csv, feature flag, existing cohort or query."
-            )
 
     def create(self, validated_data: dict, *args: Any, **kwargs: Any) -> Cohort:
         request = self.context["request"]
@@ -1368,7 +1364,7 @@ def will_create_loops(cohort: Cohort) -> bool:
 
 def insert_cohort_people_into_pg(cohort: Cohort, *, team_id: int):
     ids = sync_execute(
-        f"SELECT person_id FROM {PERSON_STATIC_COHORT_TABLE} where team_id = %(team_id)s AND cohort_id = %(cohort_id)s",
+        f"SELECT person_id FROM {PERSON_STATIC_COHORT_TABLE} ON CLUSTER posthog where team_id = %(team_id)s AND cohort_id = %(cohort_id)s",
         {"cohort_id": cohort.pk, "team_id": team_id},
     )
     cohort.insert_users_list_by_uuid_into_pg_only(items=[str(id[0]) for id in ids], team_id=team_id)
@@ -1388,7 +1384,6 @@ def insert_actors_into_cohort_by_query(
         {
             "cohort_id": cohort.pk,
             "_timestamp": datetime.now(),
-            "team_id": team_id,
             **context.values,
             **params,
         },
