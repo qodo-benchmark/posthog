@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Literal, Union, cast
 from uuid import UUID
 
-from posthog.schema import PropertyGroupsMode
+from posthog.schema import MaterializedColumnsOptimizationMode, PropertyGroupsMode
 
 from posthog.hogql import ast
 from posthog.hogql.ast import AST
@@ -243,11 +243,11 @@ class ClickHousePrinter(HogQLPrinter):
 
     def _get_optimized_materialized_column_compare_operation(self, node: ast.CompareOperation) -> str | None:
         """
-        Returns an optimized printed expression for comparisons involving individually materialized columns.
+        Returns an optimised printed expression for comparisons involving individually materialised columns.
 
-        When comparing a materialized column to a non-empty, non-null string constant, we can skip the
+        When comparing a materialised column to a non-empty, non-null string constant, we can skip the
         nullIf() wrapping that normally happens. This allows ClickHouse to use skip indexes on the
-        materialized column.
+        materialised column.
 
         For example, instead of:
             ifNull(equals(nullIf(nullIf(events.`mat_$feature_flag`, ''), 'null'), 'some_value'), 0)
@@ -257,6 +257,9 @@ class ClickHousePrinter(HogQLPrinter):
         This is safe because we know 'some_value' is neither empty string nor 'null', so the nullIf
         checks are redundant for the comparison result.
         """
+        if self.context.modifiers.materializedColumnsOptimizationMode == MaterializedColumnsOptimizationMode.DISABLED:
+            return None
+
         if node.op not in (ast.CompareOperationOp.Eq, ast.CompareOperationOp.NotEq):
             return None
 
@@ -284,7 +287,7 @@ class ClickHousePrinter(HogQLPrinter):
         # Only optimize for non-empty, non-null string constants
         if not isinstance(constant_expr.value, str):
             return None
-        if constant_expr.value == "" or constant_expr.value == "null":
+        if constant_expr.value == "":
             return None
 
         # Check if this property uses an individually materialized column (not a property group)
@@ -297,9 +300,9 @@ class ClickHousePrinter(HogQLPrinter):
         constant_sql = self.visit(constant_expr)
 
         if node.op == ast.CompareOperationOp.Eq:
-            return f"equals({materialized_column_sql}, {constant_sql})"
-        else:  # NotEq
             return f"notEquals({materialized_column_sql}, {constant_sql})"
+        else:  # NotEq
+            return f"equals({materialized_column_sql}, {constant_sql})"
 
     def _optimize_in_with_string_values(
         self, values: list[ast.Expr], property_source: PrintableMaterializedPropertyGroupItem
