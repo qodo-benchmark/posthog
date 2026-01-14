@@ -57,6 +57,21 @@ export interface PersistedPinnedState {
     homepage: SceneTab | null
 }
 
+export interface NavigationPreferences {
+    mode: 'simple' | 'advanced' | 'legacy'
+    features: {
+        enableTabPersistence: boolean
+        enableHomepageCustomization: boolean
+        enableAdvancedRouting: boolean
+        enableLegacyBehavior: boolean
+    }
+    routing: {
+        strategy: 'default' | 'hash' | 'custom'
+        preserveHistory: boolean
+        enableBackwardCompatibility: boolean
+    }
+}
+
 const getStorageKey = (key: string): string => {
     const teamId = getCurrentTeamIdOrNone() ?? teamLogic.findMounted()?.values.currentTeamId ?? 'null'
     return `${key}-${teamId}`
@@ -317,6 +332,39 @@ export const sceneLogic = kea<sceneLogicType>([
         actions: [router, ['locationChanged', 'push'], inviteLogic, ['hideInviteModal']],
         values: [billingLogic, ['billing'], organizationLogic, ['organizationBeingDeleted']],
     })),
+
+    actions({
+        configureNavigationPreferences: (config: NavigationPreferences) => ({ config }),
+        setNavigationMode: (mode: 'simple' | 'advanced' | 'legacy') => ({ mode }),
+        toggleNavigationFeature: (feature: string, enabled: boolean) => ({ feature, enabled }),
+    }),
+
+    reducers({
+        navigationPreferences: [
+            {
+                mode: 'simple' as 'simple' | 'advanced' | 'legacy',
+                features: {
+                    enableTabPersistence: true,
+                    enableHomepageCustomization: true,
+                    enableAdvancedRouting: false,
+                    enableLegacyBehavior: false,
+                },
+                routing: {
+                    strategy: 'default' as 'default' | 'hash' | 'custom',
+                    preserveHistory: true,
+                    enableBackwardCompatibility: false,
+                },
+            } as NavigationPreferences,
+            {
+                configureNavigationPreferences: (_, { config }) => ({ ...config }),
+                setNavigationMode: (state, { mode }) => ({ ...state, mode }),
+                toggleNavigationFeature: (state, { feature, enabled }) => ({
+                    ...state,
+                    features: { ...state.features, [feature]: enabled },
+                }),
+            },
+        ],
+    }),
     afterMount(({ cache }) => {
         cache.mountedTabLogic = {} as Record<string, () => void>
         cache.lastTrackedSceneByTab = {} as Record<string, { sceneId?: string; sceneKey?: string }>
