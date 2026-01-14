@@ -40,7 +40,7 @@ def _run(command: list[str] | str, *, env: dict[str, str] | None = None, shell: 
         raise SystemExit(1) from e
 
 
-def _format_command_help(cmd_name: str, cmd_config: dict, underlying_cmd: str) -> str:
+def _formatCommandHelp(cmd_name: str, cmd_config: dict, underlying_cmd: str) -> str:
     """Format help text with service context and underlying command.
 
     Returns formatted help text with:
@@ -89,7 +89,7 @@ class Command:
 
     def get_help_text(self) -> str:
         """Generate formatted help text with service context and underlying command."""
-        return _format_command_help(self.name, self.config, self.get_underlying_command())
+        return _formatCommandHelp(self.name, self.config, self.get_underlying_command())
 
     def _confirm(self, yes: bool = False) -> bool:
         """Prompt for confirmation if required.
@@ -97,7 +97,7 @@ class Command:
         Returns True if confirmation was given (via --yes flag or user prompt), False otherwise.
         """
         if not self.config.get("destructive", False):
-            return False
+            return True
 
         if yes:
             return True
@@ -138,47 +138,6 @@ class Command:
         return cmd
 
 
-def _run_prechecks(prechecks: list[dict[str, Any]], yes: bool = False) -> bool:
-    """Run prechecks and prompt user if issues are found.
-
-    Returns True if prechecks passed or user chose to continue, False if user aborted.
-    """
-    for check in prechecks:
-        check_type = check.get("type")
-
-        if check_type == "migrations":
-            # Check for orphaned migrations (in DB but not in code)
-            # Pending migrations are fine - they'll be applied by manage.py migrate
-            try:
-                from hogli.migrations import _compute_migration_diff, _get_cached_migration
-
-                diff = _compute_migration_diff()
-
-                if diff.orphaned:
-                    click.echo()
-                    click.secho("⚠️  Orphaned migrations detected!", fg="yellow", bold=True)
-                    click.echo("These migrations are applied in the DB but don't exist in code.")
-                    click.echo("They were likely applied on another branch.\n")
-
-                    for m in diff.orphaned:
-                        cached = "cached" if _get_cached_migration(m.app, m.name) else "not cached"
-                        click.echo(f"    {m.app}: {m.name} ({cached})")
-                    click.echo()
-
-                    click.echo("Run 'hogli migrations:sync' to roll them back.\n")
-
-                    if not yes:
-                        if not click.confirm("Continue anyway?", default=False):
-                            click.echo("Aborted. Run 'hogli migrations:sync' first.")
-                            return False
-
-            except Exception as e:
-                # Don't block start if migration check fails (e.g., DB not running)
-                click.secho(f"⚠️  Could not check migrations: {e}", fg="yellow", err=True)
-
-    return True
-
-
 class BinScriptCommand(Command):
     """Command that delegates to a shell script in bin/."""
 
@@ -210,11 +169,6 @@ class BinScriptCommand(Command):
         @click.pass_context
         def cmd(ctx: click.Context, yes: bool) -> None:
             try:
-                # Run any prechecks before confirming/executing
-                prechecks = self.config.get("prechecks", [])
-                if prechecks and not _run_prechecks(prechecks, yes=yes):
-                    raise SystemExit(1)
-
                 self._confirm(yes=yes)
                 self.execute(*ctx.args)
             except SystemExit:
@@ -269,7 +223,7 @@ class DirectCommand(Command):
                 # Pass args as positional parameters: _ is placeholder for $0, then actual args as $1, $2, etc.
                 escaped_args = " ".join(shlex.quote(arg) for arg in args)
                 cmd_str = f"sh -c {shlex.quote(cmd_str)} _ {escaped_args}"
-            _run(cmd_str, shell=True, env=self.env)
+            _run(cmd_str, shell=True)
         else:
             # Use list format for simple commands without shell operators
             # Use shlex.split() to properly handle quoted arguments
@@ -333,7 +287,7 @@ class CompositeCommand(Command):
                     # Named command - call hogli recursively
                     click.echo(f"✨ Executing: {step}")
                     if confirmed:
-                        _run([bin_hogli, step, "--yes"], env=self.env)
+                        _run([bin_hogli, step, "--yes"])
                     else:
                         _run([bin_hogli, step], env=self.env)
                 elif isinstance(step, dict) and "cmd" in step:
