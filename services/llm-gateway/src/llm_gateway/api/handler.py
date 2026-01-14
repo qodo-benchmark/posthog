@@ -155,9 +155,9 @@ async def _handle_streaming_request(
             async for chunk in format_sse_stream(response):
                 if not first_chunk_received:
                     first_chunk_received = True
-                    time_to_first = time.monotonic() - provider_start
-                    PROVIDER_LATENCY.labels(provider=provider_config.name, model=model).observe(time_to_first)
-                    TIME_TO_FIRST_CHUNK.labels(provider=provider_config.name, model=model).observe(time_to_first)
+                    ttfc = time.monotonic() - provider_start
+                    PROVIDER_LATENCY.labels(provider=provider_config.name, model=model).observe(ttfc)
+                    TIME_TO_FIRST_CHUNK.labels(provider=provider_config.name, model=model).observe(ttfc)
                 yield chunk
 
         except asyncio.CancelledError:
