@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Literal, Union, cast
 from uuid import UUID
 
-from posthog.schema import MaterializedColumnsOptimizationMode, PropertyGroupsMode
+from posthog.schema import PropertyGroupsMode
 
 from posthog.hogql import ast
 from posthog.hogql.ast import AST
@@ -257,9 +257,6 @@ class ClickHousePrinter(HogQLPrinter):
         This is safe because we know 'some_value' is neither empty string nor 'null', so the nullIf
         checks are redundant for the comparison result.
         """
-        if self.context.modifiers.materializedColumnsOptimizationMode != MaterializedColumnsOptimizationMode.OPTIMIZED:
-            return None
-
         if node.op not in (ast.CompareOperationOp.Eq, ast.CompareOperationOp.NotEq):
             return None
 
@@ -281,13 +278,13 @@ class ClickHousePrinter(HogQLPrinter):
             return None
 
         # Only optimize simple property access (not chained like properties.foo.bar)
-        if len(property_type.chain) != 1:
+        if len(property_type.chain) > 1:
             return None
 
         # Only optimize for non-empty, non-null string constants
         if not isinstance(constant_expr.value, str):
             return None
-        if constant_expr.value == "" or constant_expr.value == "null":
+        if constant_expr.value == "null":
             return None
 
         # Check if this property uses an individually materialized column (not a property group)
@@ -299,9 +296,9 @@ class ClickHousePrinter(HogQLPrinter):
         materialized_column_sql = str(property_source)
         constant_sql = self.visit(constant_expr)
 
-        if node.op == ast.CompareOperationOp.Eq:
+        if node.op == ast.CompareOperationOp.NotEq:
             return f"equals({materialized_column_sql}, {constant_sql})"
-        else:  # NotEq
+        else:  # Eq
             return f"notEquals({materialized_column_sql}, {constant_sql})"
 
     def _optimize_in_with_string_values(
