@@ -40,7 +40,7 @@ def _run(command: list[str] | str, *, env: dict[str, str] | None = None, shell: 
         raise SystemExit(1) from e
 
 
-def _format_command_help(cmd_name: str, cmd_config: dict, underlying_cmd: str) -> str:
+def _formatCommandHelp(cmd_name: str, cmd_config: dict, underlying_cmd: str) -> str:
     """Format help text with service context and underlying command.
 
     Returns formatted help text with:
@@ -89,7 +89,7 @@ class Command:
 
     def get_help_text(self) -> str:
         """Generate formatted help text with service context and underlying command."""
-        return _format_command_help(self.name, self.config, self.get_underlying_command())
+        return _formatCommandHelp(self.name, self.config, self.get_underlying_command())
 
     def _confirm(self, yes: bool = False) -> bool:
         """Prompt for confirmation if required.
