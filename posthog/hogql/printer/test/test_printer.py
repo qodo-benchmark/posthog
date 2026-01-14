@@ -3201,6 +3201,18 @@ class TestMaterializedColumnOptimization(BaseTest):
             )
             self.assertEqual(neq_result.results, [("d2",), ("d3",), ("d4",), ("d5",), ("d6",)])
 
+            other_eq_result = execute_hogql_query(
+                team=self.team,
+                query="SELECT distinct_id FROM events WHERE properties.test_prop = 'other_value' ORDER BY distinct_id",
+            )
+            self.assertEqual(other_eq_result.results, [("d2",)])
+
+            empty_eq_result = execute_hogql_query(
+                team=self.team,
+                query="SELECT distinct_id FROM events WHERE properties.test_prop = '' ORDER BY distinct_id",
+            )
+            self.assertEqual(empty_eq_result.results, [("d3",)])
+
     @parameterized.expand(
         [
             ("materialized_joined", True, PersonsOnEventsMode.PERSON_ID_OVERRIDE_PROPERTIES_JOINED),
