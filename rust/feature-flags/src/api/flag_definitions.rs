@@ -123,6 +123,9 @@ async fn fetch_team_by_token(state: &AppState, token: &str) -> Result<Team, Flag
 
     let team = Team::from_hypercache_value(data)?;
 
+    // Check rate limit inline during data fetch
+    state.flag_definitions_limiter.check_rate_limit(team.id)?;
+
     let source_name = match source {
         CacheSource::Redis => "Redis",
         CacheSource::S3 => "S3",
