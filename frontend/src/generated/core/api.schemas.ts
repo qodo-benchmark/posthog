@@ -163,7 +163,7 @@ export type DashboardApiFilters = { [key: string]: unknown }
 /**
  * @nullable
  */
-export type DashboardApiVariables = { [key: string]: unknown } | null | null
+export type DashboardApiVariables = { [key: string]: unknown } | null
 
 /**
  * @nullable
@@ -249,7 +249,7 @@ export type PatchedDashboardApiFilters = { [key: string]: unknown }
 /**
  * @nullable
  */
-export type PatchedDashboardApiVariables = { [key: string]: unknown } | null | null
+export type PatchedDashboardApiVariables = { [key: string]: unknown } | null
 
 /**
  * @nullable
@@ -2233,7 +2233,7 @@ export interface ProjectBackwardCompatApi {
     readonly secret_api_token_backup: string | null
     /** @nullable */
     receive_org_level_activity_logs?: boolean | null
-    /** Whether this project serves B2B or B2C customers, used to optimize the UI layout.
+    /** Whether this project serves B2B or B2C customers, used to optimise the UI layout.
 
 * `b2b` - B2B
 * `b2c` - B2C
@@ -2354,7 +2354,7 @@ export interface PatchedProjectBackwardCompatApi {
     readonly secret_api_token_backup?: string | null
     /** @nullable */
     receive_org_level_activity_logs?: boolean | null
-    /** Whether this project serves B2B or B2C customers, used to optimize the UI layout.
+    /** Whether this project serves B2B or B2C customers, used to optimise the UI layout.
 
 * `b2b` - B2B
 * `b2c` - B2C
@@ -2900,7 +2900,7 @@ export const PropertyDefinitionTypeEnumApi = {
 export interface PropertyDefinitionApi {
     readonly id: string
     readonly name: string
-    readonly property_type: PropertyType549EnumApi | NullEnumApi
+    readonly property_type: PropertyType549EnumApi | BlankEnumApi
     readonly type: PropertyDefinitionTypeEnumApi
 }
 

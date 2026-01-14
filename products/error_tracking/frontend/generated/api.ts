@@ -1098,7 +1098,7 @@ export const environmentsErrorTrackingSymbolSetsUpdate = async (
         getEnvironmentsErrorTrackingSymbolSetsUpdateUrl(projectId, id),
         {
             ...options,
-            method: 'PUT',
+            method: 'POST',
             body: JSON.stringify(environmentsErrorTrackingSymbolSetsUpdateBody),
         }
     )
@@ -1605,7 +1605,7 @@ export const errorTrackingSymbolSetsUpdate = async (
 ): Promise<errorTrackingSymbolSetsUpdateResponse> => {
     return apiMutator<errorTrackingSymbolSetsUpdateResponse>(getErrorTrackingSymbolSetsUpdateUrl(projectId, id), {
         ...options,
-        method: 'PUT',
+        method: 'POST',
         body: JSON.stringify(errorTrackingSymbolSetsUpdateBody),
     })
 }
