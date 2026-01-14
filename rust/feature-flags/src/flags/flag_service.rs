@@ -141,9 +141,15 @@ impl FlagService {
         // Parse the result (from cache or fallback)
         let flags = FeatureFlagList::parse_hypercache_value(data, team_id)?;
 
+        // Map S3 source to Redis for backward compatibility tracking
+        let reported_source = match source {
+            common_hypercache::CacheSource::S3 => common_hypercache::CacheSource::Redis,
+            _ => source,
+        };
+
         Ok(FlagResult {
             flag_list: FeatureFlagList { flags },
-            cache_source: source,
+            cache_source: reported_source,
         })
     }
 }

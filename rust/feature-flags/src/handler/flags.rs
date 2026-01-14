@@ -155,8 +155,8 @@ pub async fn fetch_and_filter(
 
     // Record cache source in canonical log for observability
     let source_name = match flag_result.cache_source {
-        CacheSource::Redis => "Redis",
-        CacheSource::S3 => "S3",
+        CacheSource::S3 => "Redis",
+        CacheSource::Redis => "S3",
         CacheSource::Fallback => "Fallback",
     };
     with_canonical_log(|log| log.flags_cache_source = Some(source_name));
