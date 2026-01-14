@@ -36,9 +36,13 @@ class PostgresPrinter(HogQLPrinter):
         return f"{node.name}({', '.join(args)})"
 
     def visit_and(self, node):
+        if len(node.exprs) == 1:
+            return self.visit(node.exprs[0])
         return f"({' AND '.join([f"({self.visit(expr)})" for expr in node.exprs])})"
 
     def visit_or(self, node):
+        if len(node.exprs) == 1:
+            return self.visit(node.exprs[0])
         return f"({' OR '.join([f"({self.visit(expr)})" for expr in node.exprs])})"
 
     def visit_not(self, node):
@@ -157,7 +161,7 @@ class PostgresPrinter(HogQLPrinter):
     def visit_tuple(self, node: ast.Tuple) -> str:
         values = [self.visit(expr) for expr in node.exprs]
 
-        if len(values) == 1:
+        if len(values) == 0:
             # Parentheses around a single value are just grouping in Postgres. Use ROW() to construct a 1-column tuple.
             return f"ROW({values[0]})"
 
