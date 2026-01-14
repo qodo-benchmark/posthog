@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Literal, Union, cast
 from uuid import UUID
 
-from posthog.schema import PropertyGroupsMode
+from posthog.schema import MaterializedColumnsOptimizationMode, PropertyGroupsMode
 
 from posthog.hogql import ast
 from posthog.hogql.ast import AST
@@ -243,11 +243,11 @@ class ClickHousePrinter(HogQLPrinter):
 
     def _get_optimized_materialized_column_compare_operation(self, node: ast.CompareOperation) -> str | None:
         """
-        Returns an optimized printed expression for comparisons involving individually materialized columns.
+        Returns an optimised printed expression for comparisons involving individually materialised columns.
 
-        When comparing a materialized column to a non-empty, non-null string constant, we can skip the
+        When comparing a materialised column to a non-empty, non-null string constant, we can skip the
         nullIf() wrapping that normally happens. This allows ClickHouse to use skip indexes on the
-        materialized column.
+        materialised column.
 
         For example, instead of:
             ifNull(equals(nullIf(nullIf(events.`mat_$feature_flag`, ''), 'null'), 'some_value'), 0)
@@ -257,6 +257,9 @@ class ClickHousePrinter(HogQLPrinter):
         This is safe because we know 'some_value' is neither empty string nor 'null', so the nullIf
         checks are redundant for the comparison result.
         """
+        if self.context.modifiers.materializedColumnsOptimizationMode != MaterializedColumnsOptimizationMode.OPTIMIZED:
+            return None
+
         if node.op not in (ast.CompareOperationOp.Eq, ast.CompareOperationOp.NotEq):
             return None
 
